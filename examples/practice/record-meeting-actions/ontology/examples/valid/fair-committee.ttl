@@ -1,0 +1,11 @@
+@prefix act: <https://example.org/ns/actions#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix : <https://example.org/records/fair/> .
+
+:m1 a act:Meeting ; rdfs:label "Fair committee, 4 March" .
+:maya a prov:Person ; rdfs:label "Maya" .
+:a1 a act:Action ; rdfs:label "Book the school hall" ; act:agreedIn :m1 ; act:owner :maya ;
+  act:due "2026-03-11"^^xsd:date ; act:status act:open .
+:a2 a act:Action ; rdfs:label "Ask the council about parking" ; act:agreedIn :m1 ; act:status act:open .

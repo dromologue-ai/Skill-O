@@ -1,0 +1,29 @@
+name: Report a validator bug
+description: The validator passes a skill it should refuse, or refuses one it should pass.
+labels: ["validator"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Validator version
+      description: The output of `pip show skill-o`.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What the validator printed
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and the rule in the specification that says so
+    validations:
+      required: true
+  - type: textarea
+    id: skill
+    attributes:
+      label: The smallest skill that shows it
+      description: Paste SKILL.md and the ontology files, or link to a repository.

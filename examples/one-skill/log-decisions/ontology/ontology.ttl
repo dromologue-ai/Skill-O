@@ -1,0 +1,53 @@
+@prefix dec: <https://example.org/ns/decisions#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+dec: a owl:Ontology ;
+  rdfs:label "Decisions" ;
+  rdfs:comment "What was decided, by whom, when and why." ;
+  owl:versionInfo "1.0.0" ;
+  owl:versionIRI <https://example.org/ns/decisions/1.0.0> ;
+  dcterms:license <https://creativecommons.org/licenses/by/4.0/> .
+
+# Reused from PROV-O by IRI, declared so the file reads on its own.
+prov:Person a owl:Class ; rdfs:label "Person" ; rdfs:isDefinedBy <http://www.w3.org/ns/prov#> .
+
+dec:Decision a owl:Class ;
+  rdfs:label "Decision" ;
+  rdfs:comment "A choice that someone with the authority to make it has made. A suggestion or an open question is not a decision." ;
+  rdfs:subClassOf prov:Entity .
+
+dec:decidedBy a owl:ObjectProperty ;
+  rdfs:label "decided by" ;
+  rdfs:comment "The one person accountable for the decision." ;
+  rdfs:domain dec:Decision ; rdfs:range prov:Person ;
+  rdfs:subPropertyOf prov:wasAttributedTo .
+
+dec:decidedOn a owl:DatatypeProperty ;
+  rdfs:label "decided on" ;
+  rdfs:comment "The date the decision was made." ;
+  rdfs:domain dec:Decision ; rdfs:range xsd:date .
+
+dec:reason a owl:DatatypeProperty ;
+  rdfs:label "reason" ;
+  rdfs:comment "Why the decision was made, in the words of the source where possible." ;
+  rdfs:domain dec:Decision ; rdfs:range xsd:string .
+
+dec:replaces a owl:ObjectProperty ;
+  rdfs:label "replaces" ;
+  rdfs:comment "An earlier decision this one overturns." ;
+  rdfs:domain dec:Decision ; rdfs:range dec:Decision .
+
+dec:DecisionShape a sh:NodeShape ;
+  sh:targetClass dec:Decision ;
+  sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:message "A decision says what was decided." ] ;
+  sh:property [ sh:path dec:decidedBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class prov:Person ;
+                sh:message "A decision names exactly one person who made it." ] ;
+  sh:property [ sh:path dec:decidedOn ; sh:maxCount 1 ; sh:datatype xsd:date ;
+                sh:message "A decision has at most one date, written as a date." ] ;
+  sh:property [ sh:path dec:replaces ; sh:class dec:Decision ;
+                sh:message "A decision can replace only another decision." ] .

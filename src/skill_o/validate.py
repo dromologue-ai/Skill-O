@@ -1,0 +1,393 @@
+"""Reference validator for Skill-O, the open format for ontologies in Agent Skills skills.
+
+Checks that an Agent Skills skill which carries an ontology does so as the
+specification says, and that skills sharing one ontology carry the same one.
+It reads files only: it never fetches anything and never runs anything a skill
+contains.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+from rdflib import Graph, URIRef
+from rdflib.compare import isomorphic
+from rdflib.namespace import OWL, RDF, RDFS, SH, SKOS
+
+SPEC_VERSIONS = {"0.1"}
+ONTOLOGY_DIR = "ontology"
+MAIN_FILE = "ontology.ttl"
+ALLOWED_SUFFIXES = {".ttl", ".md"}
+SIZE_LIMIT = 512 * 1024
+SEMVER = re.compile(
+    r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+    r"(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
+)
+IRI = re.compile(r"^(https?://[^\s<>\"{}|\\^`]+|urn:[a-z0-9][a-z0-9-]{0,31}:\S+)$", re.I)
+# SHACL features beyond SHACL Core. Each can run code or queries, so a skill may not carry them.
+BEYOND_CORE = {
+    "sparql", "SPARQLConstraint", "SPARQLTarget", "SPARQLTargetType", "SPARQLAskValidator",
+    "SPARQLSelectValidator", "SPARQLConstraintComponent", "rule", "SPARQLRule", "TripleRule",
+    "js", "JSConstraint", "JSTarget", "JSFunction", "JSLibrary", "JSRule", "jsLibrary",
+    "jsFunctionName", "select", "ask", "construct", "update", "prefixes", "declare",
+}
+TERM_TYPES = {OWL.Class, RDFS.Class, OWL.ObjectProperty, OWL.DatatypeProperty,
+              OWL.AnnotationProperty, RDF.Property}
+# What a skill may say about a term from another namespace without changing its meaning.
+NEUTRAL = {RDF.type, RDFS.label, RDFS.comment, RDFS.isDefinedBy, RDFS.seeAlso,
+           SKOS.closeMatch, SKOS.exactMatch, SKOS.broadMatch, SKOS.narrowMatch,
+           SKOS.relatedMatch, SKOS.definition, SKOS.prefLabel, SKOS.altLabel,
+           SKOS.note, SKOS.inScheme, SKOS.topConceptOf}
+
+
+@dataclass
+class Finding:
+    level: str  # "error" or "warning"
+    path: str
+    message: str
+
+    def as_dict(self) -> dict:
+        return {"level": self.level, "path": self.path, "message": self.message}
+
+
+@dataclass
+class Skill:
+    path: Path
+    name: str | None = None
+    iri: str | None = None
+    version: str | None = None
+    graph: Graph | None = None  # the ontology, its other files and its imports
+    findings: list[Finding] = field(default_factory=list)
+
+    def error(self, message: str, where: Path | None = None) -> None:
+        self.findings.append(Finding("error", str(where or self.path), message))
+
+    def warn(self, message: str, where: Path | None = None) -> None:
+        self.findings.append(Finding("warning", str(where or self.path), message))
+
+
+def read_front_matter(text: str) -> tuple[dict | None, str, str | None]:
+    """Return the front matter, the body, and a fault if the front matter cannot be read."""
+    if not text.startswith("---"):
+        return None, text, "SKILL.md does not start with YAML front matter between --- lines"
+    parts = text.split("\n---", 1)
+    if len(parts) < 2:
+        return None, text, "SKILL.md front matter has no closing --- line"
+    head = parts[0][3:]
+    body = parts[1].split("\n", 1)[1] if "\n" in parts[1] else ""
+    try:
+        data = yaml.safe_load(head)
+    except yaml.YAMLError as exc:
+        return None, body, f"SKILL.md front matter is not valid YAML: {exc}"
+    if not isinstance(data, dict):
+        return None, body, "SKILL.md front matter is not a mapping"
+    return data, body, None
+
+
+def parse(path: Path, skill: Skill) -> Graph | None:
+    graph = Graph()
+    try:
+        graph.parse(path, format="turtle")
+    except Exception as exc:  # rdflib raises several exception types for bad Turtle
+        skill.error(f"not valid Turtle: {str(exc).splitlines()[0]}", path)
+        return None
+    return graph
+
+
+def ontologies_in(graph: Graph) -> set[URIRef]:
+    return {s for s in graph.subjects(RDF.type, OWL.Ontology) if isinstance(s, URIRef)}
+
+
+def check_skill(skill_dir: Path) -> Skill:
+    skill = Skill(skill_dir)
+    skill_md = skill_dir / "SKILL.md"
+    if not skill_md.is_file():
+        skill.error("no SKILL.md")
+        return skill
+    front, body, fault = read_front_matter(skill_md.read_text(encoding="utf-8"))
+    if fault:
+        skill.error(fault, skill_md)
+        return skill
+    skill.name = front.get("name")
+    metadata = front.get("metadata") or {}
+    if not isinstance(metadata, dict):
+        skill.error("metadata must be a mapping of string keys to string values", skill_md)
+        metadata = {}
+    for key, value in metadata.items():
+        if key in ("ontology", "ontology-version", "skill-o") and not isinstance(value, str):
+            skill.error(f"metadata.{key} must be a string: quote it, as in {key}: \"{value}\"", skill_md)
+
+    iri = metadata.get("ontology")
+    version = metadata.get("ontology-version")
+    spec = metadata.get("skill-o")
+    folder = skill_dir / ONTOLOGY_DIR
+
+    if iri is None:
+        if folder.exists():
+            skill.error("has an ontology/ folder but SKILL.md names no ontology in metadata.ontology", skill_md)
+        for key in ("ontology-version", "skill-o"):
+            if key in metadata:
+                skill.error(f"metadata.{key} is set but metadata.ontology is not", skill_md)
+        return skill  # a plain skill: nothing more to check
+
+    iri, version = str(iri), (str(version) if version is not None else None)
+    skill.iri, skill.version = iri, version
+    if not IRI.match(iri):
+        skill.error(f"metadata.ontology must be an absolute http, https or urn IRI, not {iri!r}", skill_md)
+    if version is None:
+        skill.error("metadata.ontology-version is required when metadata.ontology is set", skill_md)
+    elif not SEMVER.match(version):
+        skill.error(f"metadata.ontology-version must be a semantic version such as \"1.0.0\", not {version!r}", skill_md)
+    if spec is not None and str(spec) not in SPEC_VERSIONS:
+        skill.error(f"metadata.skill-o {spec!r} is not a version of the Skill-O specification "
+                    f"this validator knows ({', '.join(sorted(SPEC_VERSIONS))})", skill_md)
+
+    if not folder.is_dir():
+        skill.warn("names an ontology but carries no ontology/ folder, so an app working offline "
+                   "cannot read the terms or check records", skill_md)
+        return skill
+    if f"{ONTOLOGY_DIR}/" not in body:
+        skill.warn("the SKILL.md body never points to ontology/, so an agent may not know to read it", skill_md)
+
+    check_folder(skill, folder)
+    return skill
+
+
+def check_folder(skill: Skill, folder: Path) -> None:
+    total = 0
+    for item in sorted(folder.rglob("*")):
+        if item.is_dir():
+            continue
+        total += item.stat().st_size
+        rel = item.relative_to(folder)
+        if item.suffix not in ALLOWED_SUFFIXES:
+            skill.error("ontology/ may hold only .ttl and .md files", item)
+        elif len(rel.parts) > 1 and rel.parts[0] not in ("imports", "examples"):
+            skill.error("ontology/ may have only the subfolders imports/ and examples/", item)
+        elif rel.parts[0] == "examples" and (len(rel.parts) != 3 or rel.parts[1] not in ("valid", "invalid")) \
+                and item.suffix == ".ttl":
+            skill.error("example records go in ontology/examples/valid/ or ontology/examples/invalid/", item)
+    if total > SIZE_LIMIT:
+        skill.warn(f"ontology/ holds {total // 1024} KB; keep it under {SIZE_LIMIT // 1024} KB so an agent can read it", folder)
+
+    main = folder / MAIN_FILE
+    if not main.is_file():
+        skill.error(f"ontology/ has no {MAIN_FILE}", folder)
+        return
+    main_graph = parse(main, skill)
+    if main_graph is None:
+        return
+    declared = ontologies_in(main_graph)
+    expected = URIRef(skill.iri)
+    if expected not in declared:
+        skill.error(f"{MAIN_FILE} does not declare <{skill.iri}> a owl:Ontology, as metadata.ontology says it should", main)
+    if len(declared) > 1:
+        skill.error(f"{MAIN_FILE} declares {len(declared)} ontologies; it must declare exactly one", main)
+    if expected in declared:
+        infos = {str(o) for o in main_graph.objects(expected, OWL.versionInfo)}
+        if skill.version and infos != {skill.version}:
+            found = ", ".join(sorted(infos)) or "none"
+            skill.error(f"owl:versionInfo must be exactly \"{skill.version}\" to match metadata.ontology-version (found {found})", main)
+
+    whole = Graph()
+    for prefix, namespace in main_graph.namespaces():
+        whole.bind(prefix, namespace, replace=True)
+    whole += main_graph
+    for extra in sorted(folder.glob("*.ttl")):
+        if extra.name == MAIN_FILE:
+            continue
+        g = parse(extra, skill)
+        if g is None:
+            continue
+        if ontologies_in(g):
+            skill.error("only ontology.ttl may declare an owl:Ontology at the top of ontology/; "
+                        "put an imported ontology in ontology/imports/", extra)
+        whole += g
+
+    available: dict[URIRef, Path] = {}
+    imported = Graph()
+    for imp in sorted((folder / "imports").glob("*.ttl")) if (folder / "imports").is_dir() else []:
+        g = parse(imp, skill)
+        if g is None:
+            continue
+        names = ontologies_in(g)
+        if not names:
+            skill.error("a file in ontology/imports/ must declare its owl:Ontology", imp)
+        for name in names:
+            available[name] = imp
+            for v in g.objects(name, OWL.versionIRI):
+                available[v] = imp
+        imported += g
+    for name in ontologies_in(main_graph):
+        available[name] = main
+        for v in main_graph.objects(name, OWL.versionIRI):
+            available[v] = main
+
+    for graph in (whole, imported):
+        for subject, target in graph.subject_objects(OWL.imports):
+            if target not in available:
+                skill.error(f"owl:imports <{target}> is not carried in ontology/imports/; "
+                            "a skill must carry every ontology it imports", main)
+
+    check_shacl_core(skill, whole + imported, main)
+    check_terms(skill, whole, main)
+    whole += imported
+    skill.graph = whole
+    check_shapes_and_examples(skill, folder, whole)
+
+
+def check_shacl_core(skill: Skill, graph: Graph, where: Path) -> None:
+    used = set()
+    for s, p, o in graph:
+        for term in (p, o):
+            if isinstance(term, URIRef) and str(term).startswith(str(SH)):
+                local = str(term)[len(str(SH)):]
+                if local in BEYOND_CORE:
+                    used.add(local)
+    if used:
+        skill.error("shapes must use SHACL Core only; found " + ", ".join(f"sh:{u}" for u in sorted(used)), where)
+
+
+def namespace_of(iri: str) -> str:
+    return iri if iri.endswith(("#", "/")) else iri + "#"
+
+
+def check_terms(skill: Skill, graph: Graph, where: Path) -> None:
+    own = namespace_of(skill.iri)
+    unlabelled, undescribed, changed = [], [], set()
+    for kind in TERM_TYPES:
+        for term in graph.subjects(RDF.type, kind):
+            if not isinstance(term, URIRef):
+                continue
+            if str(term).startswith(own):
+                if (term, RDFS.label, None) not in graph:
+                    unlabelled.append(term)
+                if (term, RDFS.comment, None) not in graph and (term, SKOS.definition, None) not in graph:
+                    undescribed.append(term)
+    for s, p, _ in graph:
+        if isinstance(s, URIRef) and not str(s).startswith(own) and str(s) != skill.iri \
+                and p not in NEUTRAL and not str(p).startswith(str(SH)) \
+                and (s, RDF.type, SH.NodeShape) not in graph and (s, RDF.type, SH.PropertyShape) not in graph \
+                and (s, RDF.type, OWL.Ontology) not in graph:
+            changed.add(s)
+    short = lambda terms: ", ".join(sorted(graph.namespace_manager.normalizeUri(t) for t in terms)[:8])
+    if unlabelled:
+        skill.warn(f"{len(unlabelled)} term(s) have no rdfs:label: {short(unlabelled)}", where)
+    if undescribed:
+        skill.warn(f"{len(undescribed)} term(s) have no rdfs:comment saying what they mean: {short(undescribed)}", where)
+    if changed:
+        skill.warn("adds axioms to terms from other namespaces, which changes their meaning for every "
+                   f"skill that uses them; specialise them with a term of your own instead: {short(changed)}", where)
+
+
+def check_shapes_and_examples(skill: Skill, folder: Path, graph: Graph) -> None:
+    from pyshacl import validate
+    from pyshacl.errors import ReportableRuntimeError
+
+    shapes = set(graph.subjects(RDF.type, SH.NodeShape)) | set(graph.subjects(RDF.type, SH.PropertyShape))
+    if not shapes:
+        skill.warn("the ontology states no SHACL shapes, so records written with it cannot be checked", folder / MAIN_FILE)
+        return
+    try:
+        validate(Graph(), shacl_graph=graph, meta_shacl=True, inference="none")
+    except ReportableRuntimeError as exc:
+        skill.error(f"the shapes are not well-formed SHACL: {str(exc).splitlines()[0]}", folder / MAIN_FILE)
+        return
+
+    for kind, should_conform in (("valid", True), ("invalid", False)):
+        for example in sorted((folder / "examples" / kind).glob("*.ttl")):
+            data = parse(example, skill)
+            if data is None:
+                continue
+            conforms, _, text = validate(data, shacl_graph=graph, ont_graph=graph, inference="none", allow_warnings=True)
+            if should_conform and not conforms:
+                first = next((line.strip() for line in text.splitlines() if "Message:" in line), "see the SHACL report")
+                skill.error(f"a valid example does not conform to the shapes ({first})", example)
+            if not should_conform and conforms:
+                skill.error("an invalid example conforms to the shapes, so the rule it plants a fault "
+                            "against does not catch it", example)
+
+
+def check_together(skills: list[Skill]) -> tuple[list[Finding], list[dict]]:
+    """Skills naming the same ontology and version must carry the same graph; report the practices."""
+    findings: list[Finding] = []
+    by_version: dict[tuple[str, str], list[Skill]] = {}
+    for s in skills:
+        if s.iri and s.version:
+            by_version.setdefault((s.iri, s.version), []).append(s)
+    for (iri, version), group in by_version.items():
+        carried = [s for s in group if s.graph is not None]
+        for other in carried[1:]:
+            if not isomorphic(carried[0].graph, other.graph):
+                findings.append(Finding("error", str(other.path),
+                    f"carries a different <{iri}> {version} from {carried[0].path}; skills that name the same "
+                    "ontology and version must carry the same graph (raise the version if it changed)"))
+    practices: dict[tuple[str, str], list[Skill]] = {}
+    for s in skills:
+        if s.iri and s.version and SEMVER.match(s.version):
+            practices.setdefault((s.iri, s.version.split(".")[0]), []).append(s)
+    groups = [{"ontology": iri, "major": major, "skills": sorted(str(s.name or s.path.name) for s in group),
+               "versions": sorted({s.version for s in group})}
+              for (iri, major), group in sorted(practices.items()) if len(group) > 1]
+    return findings, groups
+
+
+def find_skills(paths: list[Path]) -> list[Path]:
+    found: list[Path] = []
+    for path in paths:
+        if (path / "SKILL.md").is_file():
+            found.append(path)
+        elif path.is_dir():
+            found.extend(sorted(p.parent for p in path.rglob("SKILL.md") if ONTOLOGY_DIR not in p.parent.parts[len(path.parts):]))
+    return found
+
+
+def run(paths: list[Path]) -> dict:
+    dirs = find_skills(paths)
+    skills = [check_skill(d) for d in dirs]
+    together, practices = check_together(skills)
+    findings = [f for s in skills for f in s.findings] + together
+    return {
+        "skills": len(skills),
+        "with_ontology": sum(1 for s in skills if s.iri),
+        "errors": sum(1 for f in findings if f.level == "error"),
+        "warnings": sum(1 for f in findings if f.level == "warning"),
+        "findings": [f.as_dict() for f in findings],
+        "practices": practices,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="skill-o",
+        description="Check Agent Skills skills against Skill-O, the open format for ontologies in skills.")
+    sub = parser.add_subparsers(dest="command", required=True)
+    v = sub.add_parser("validate", help="check one or more skills, or every skill under a folder")
+    v.add_argument("paths", nargs="+", type=Path)
+    v.add_argument("--json", action="store_true", help="print the result as JSON")
+    v.add_argument("--strict", action="store_true", help="treat warnings as errors")
+    args = parser.parse_args(argv)
+
+    result = run(args.paths)
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        for f in result["findings"]:
+            print(f"{f['level'].upper()}: {f['path']}: {f['message']}")
+        for p in result["practices"]:
+            print(f"PRACTICE: <{p['ontology']}> major {p['major']}: {', '.join(p['skills'])}")
+        if not result["skills"]:
+            print("No skills found (a skill is a folder holding SKILL.md).")
+        print(f"{result['skills']} skill(s), {result['with_ontology']} with an ontology: "
+              f"{result['errors']} error(s), {result['warnings']} warning(s).")
+    failed = result["errors"] or (args.strict and result["warnings"]) or not result["skills"]
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

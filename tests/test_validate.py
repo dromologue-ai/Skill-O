@@ -1,0 +1,202 @@
+"""Each rule of the specification, shown passing on the examples and failing on a planted fault."""
+
+import shutil
+from pathlib import Path
+
+import pytest
+
+from skill_o.validate import main, run
+
+EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
+
+
+def copy(tmp_path: Path, *names: str) -> Path:
+    for name in names:
+        src = next(EXAMPLES.glob(f"*/{name}"))
+        shutil.copytree(src, tmp_path / name)
+    return tmp_path
+
+
+def edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert old in text, f"{old!r} not in {path}"
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+
+def messages(result: dict, level: str = "error") -> str:
+    return "\n".join(f["message"] for f in result["findings"] if f["level"] == level)
+
+
+def test_examples_conform_and_the_practice_is_found():
+    result = run([EXAMPLES])
+    assert result["skills"] == 4 and result["with_ontology"] == 3
+    assert result["errors"] == 0 and result["warnings"] == 0, result["findings"]
+    assert result["practices"] == [{"ontology": "https://example.org/ns/actions#", "major": "1",
+                                    "skills": ["chase-open-actions", "record-meeting-actions"],
+                                    "versions": ["1.0.0"]}]
+    assert main(["validate", str(EXAMPLES)]) == 0
+
+
+def test_a_plain_skill_needs_nothing(tmp_path):
+    result = run([copy(tmp_path, "write-a-thank-you-note")])
+    assert result["errors"] == 0 and result["warnings"] == 0
+
+
+def test_folder_without_metadata_is_refused(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/SKILL.md", '  ontology: "https://example.org/ns/decisions#"\n', "")
+    assert "names no ontology" in messages(run([root]))
+
+
+def test_unquoted_version_is_refused(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/SKILL.md", 'skill-o: "0.1"', "skill-o: 0.1")
+    assert "must be a string" in messages(run([root]))
+
+
+@pytest.mark.parametrize("value, fault", [
+    ('"decisions"', "absolute http, https or urn IRI"),
+    ('"ftp://example.org/x#"', "absolute http, https or urn IRI"),
+])
+def test_ontology_must_be_an_iri(tmp_path, value, fault):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/SKILL.md", '"https://example.org/ns/decisions#"', value)
+    assert fault in messages(run([root]))
+
+
+def test_version_must_be_semantic(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/SKILL.md", 'ontology-version: "1.0.0"', 'ontology-version: "1.0"')
+    assert "semantic version" in messages(run([root]))
+
+
+def test_version_is_required(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/SKILL.md", '  ontology-version: "1.0.0"\n', "")
+    assert "ontology-version is required" in messages(run([root]))
+
+
+def test_unknown_spec_version_is_refused(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/SKILL.md", 'skill-o: "0.1"', 'skill-o: "9.9"')
+    assert "not a version of the Skill-O specification" in messages(run([root]))
+
+
+def test_missing_folder_is_a_warning(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    shutil.rmtree(root / "log-decisions/ontology")
+    result = run([root])
+    assert result["errors"] == 0 and "carries no ontology/ folder" in messages(result, "warning")
+    assert main(["validate", "--strict", str(root)]) == 1
+
+
+def test_iri_must_match_the_declared_ontology(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/SKILL.md", "ns/decisions#", "ns/choices#")
+    assert "does not declare <https://example.org/ns/choices#> a owl:Ontology" in messages(run([root]))
+
+
+def test_version_must_match_version_info(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/ontology/ontology.ttl", 'owl:versionInfo "1.0.0"', 'owl:versionInfo "1.1.0"')
+    assert "owl:versionInfo must be exactly" in messages(run([root]))
+
+
+def test_bad_turtle_is_refused(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/ontology/ontology.ttl", "dec:Decision a owl:Class ;", "dec:Decision a owl:Class ;;;; <<")
+    assert "not valid Turtle" in messages(run([root]))
+
+
+def test_scripts_and_other_files_are_refused(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    (root / "log-decisions/ontology/load.py").write_text("print('hi')\n")
+    assert "only .ttl and .md files" in messages(run([root]))
+
+
+def test_second_ontology_at_top_level_is_refused(tmp_path):
+    root = copy(tmp_path, "record-meeting-actions")
+    shutil.move(root / "record-meeting-actions/ontology/imports/skos.ttl", root / "record-meeting-actions/ontology/skos.ttl")
+    found = messages(run([root]))
+    assert "only ontology.ttl may declare an owl:Ontology" in found
+
+
+def test_imports_must_be_carried(tmp_path):
+    root = copy(tmp_path, "record-meeting-actions")
+    (root / "record-meeting-actions/ontology/imports/skos.ttl").unlink()
+    assert "owl:imports <http://www.w3.org/2004/02/skos/core> is not carried" in messages(run([root]))
+
+
+def test_sparql_constraints_are_refused(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    with (root / "log-decisions/ontology/ontology.ttl").open("a") as f:
+        f.write('dec:DecisionShape sh:sparql [ sh:select "SELECT $this WHERE { }" ] .\n')
+    assert "SHACL Core only" in messages(run([root]))
+
+
+def test_malformed_shapes_are_refused(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/ontology/ontology.ttl", "sh:maxCount 1 ; sh:class prov:Person",
+         'sh:maxCount "one" ; sh:class prov:Person')
+    assert "not well-formed SHACL" in messages(run([root]))
+
+
+def test_a_valid_example_must_conform(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/ontology/examples/valid/venue.ttl", "dec:decidedBy :priya ; dec:decidedOn \"2026-03-04\"",
+         "dec:decidedOn \"2026-03-04\"")
+    assert "a valid example does not conform" in messages(run([root]))
+
+
+def test_an_invalid_example_must_be_caught(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/ontology/ontology.ttl", "sh:minCount 1 ; sh:maxCount 1 ; sh:class prov:Person",
+         "sh:class prov:Person")
+    found = messages(run([root]))
+    assert "an invalid example conforms" in found
+
+
+def test_terms_need_labels_and_comments(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/ontology/ontology.ttl", '  rdfs:label "reason" ;\n', "")
+    assert "no rdfs:label: dec:reason" in messages(run([root]), "warning")
+
+
+def test_changing_another_vocabulary_is_flagged(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    with (root / "log-decisions/ontology/ontology.ttl").open("a") as f:
+        f.write("prov:Person rdfs:subClassOf dec:Decision .\n")
+    assert "adds axioms to terms from other namespaces" in messages(run([root]), "warning")
+
+
+def test_no_shapes_is_a_warning(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    ttl = root / "log-decisions/ontology/ontology.ttl"
+    ttl.write_text(ttl.read_text().split("dec:DecisionShape")[0])
+    shutil.rmtree(root / "log-decisions/ontology/examples")
+    assert "states no SHACL shapes" in messages(run([root]), "warning")
+
+
+def test_body_should_point_to_the_ontology(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/SKILL.md", "[the ontology](ontology/ontology.ttl)", "the ontology")
+    assert "never points to ontology/" in messages(run([root]), "warning")
+
+
+def test_a_drifted_copy_is_refused(tmp_path):
+    root = copy(tmp_path, "record-meeting-actions", "chase-open-actions")
+    edit(root / "chase-open-actions/ontology/ontology.ttl", '"Open"@en', '"Still open"@en')
+    assert "carries a different <https://example.org/ns/actions#> 1.0.0" in messages(run([root]))
+
+
+def test_a_raised_version_keeps_the_practice(tmp_path):
+    root = copy(tmp_path, "record-meeting-actions", "chase-open-actions")
+    edit(root / "chase-open-actions/ontology/ontology.ttl", 'owl:versionInfo "1.0.0"', 'owl:versionInfo "1.1.0"')
+    edit(root / "chase-open-actions/SKILL.md", 'ontology-version: "1.0.0"', 'ontology-version: "1.1.0"')
+    result = run([root])
+    assert result["errors"] == 0
+    assert result["practices"][0]["versions"] == ["1.0.0", "1.1.0"]
+
+
+def test_nothing_found_fails(tmp_path):
+    assert main(["validate", str(tmp_path)]) == 1

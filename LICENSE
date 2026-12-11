@@ -1,0 +1,16 @@
+Skill-O is published under two licences.
+
+The specification (SPECIFICATION.md), the site text (site/*.md, README.md,
+CONTRIBUTING.md, PROPOSAL.md) and the examples (examples/) are licensed under
+the Creative Commons Attribution 4.0 International licence (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/legalcode
+You may share and adapt them for any purpose, including commercially, provided
+you give appropriate credit, link to the licence and indicate if changes were
+made.
+
+The reference validator (src/), its tests (tests/), the site build script and
+styles (site/build.py, site/style.css, site/favicon.svg) and the workflows
+(.github/) are licensed under the Apache License, Version 2.0, whose full text
+is in LICENSE-APACHE.
+
+Copyright 2026 Dromologue and the Skill-O contributors.

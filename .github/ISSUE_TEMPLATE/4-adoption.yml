@@ -1,0 +1,26 @@
+name: Tell us you have adopted Skill-O
+description: An app, tool or set of skills that reads or writes Skill-O.
+labels: ["adoption"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Name and link
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What does it do with Skill-O?
+      options:
+        - Publishes skills that carry an ontology
+        - Loads skills and reads their ontology
+        - Checks records against a skill's shapes
+        - Builds or edits Skill-O ontologies
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything you found unclear or missing

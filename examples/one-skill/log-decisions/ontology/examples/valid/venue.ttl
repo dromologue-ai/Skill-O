@@ -1,0 +1,12 @@
+@prefix dec: <https://example.org/ns/decisions#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix : <https://example.org/records/fair/> .
+
+:priya a prov:Person ; rdfs:label "Priya" .
+:d1 a dec:Decision ; rdfs:label "Hold the fair on the green" ;
+  dec:decidedBy :priya ; dec:decidedOn "2026-03-04"^^xsd:date ; dec:reason "The hall is booked that weekend." .
+:d2 a dec:Decision ; rdfs:label "Hold the fair in the school hall" ;
+  dec:decidedBy :priya ; dec:decidedOn "2026-03-18"^^xsd:date ; dec:replaces :d1 ;
+  dec:reason "The hall booking was cancelled and rain is forecast." .

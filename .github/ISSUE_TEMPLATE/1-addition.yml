@@ -1,0 +1,31 @@
+name: Suggest an addition
+description: Propose something new for the Skill-O specification.
+labels: ["proposal"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want a skill to do that Skill-O does not allow yet?
+      description: Describe the work, the skills involved and what goes wrong today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What do you propose?
+      description: The rule, metadata key or folder you would add, in a sentence or two.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: A SKILL.md front matter, a Turtle snippet or a folder tree showing it in use.
+      render: markdown
+  - type: checkboxes
+    id: compatible
+    attributes:
+      label: Compatibility
+      options:
+        - label: A skill that uses this would still be valid under the Agent Skills specification.
+          required: true

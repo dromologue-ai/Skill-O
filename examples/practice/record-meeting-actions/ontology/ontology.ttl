@@ -1,0 +1,60 @@
+@prefix act: <https://example.org/ns/actions#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+act: a owl:Ontology ;
+  rdfs:label "Meeting actions" ;
+  rdfs:comment "Actions agreed in meetings, who owns them, when they are due and whether they are done. Shared by the skills that record actions and the skills that chase them." ;
+  owl:versionInfo "1.0.0" ;
+  owl:versionIRI <https://example.org/ns/actions/1.0.0> ;
+  owl:imports <http://www.w3.org/2004/02/skos/core> ;
+  dcterms:license <https://creativecommons.org/licenses/by/4.0/> .
+
+prov:Person a owl:Class ; rdfs:label "Person" ; rdfs:isDefinedBy <http://www.w3.org/ns/prov#> .
+
+act:Meeting a owl:Class ;
+  rdfs:label "Meeting" ;
+  rdfs:comment "A meeting whose notes the actions come from." .
+
+act:Action a owl:Class ;
+  rdfs:label "Action" ;
+  rdfs:comment "Work someone agreed to do. Work that was only mentioned is not an action until someone accepts it." .
+
+act:agreedIn a owl:ObjectProperty ;
+  rdfs:label "agreed in" ; rdfs:comment "The meeting where the action was agreed." ;
+  rdfs:domain act:Action ; rdfs:range act:Meeting .
+
+act:owner a owl:ObjectProperty ;
+  rdfs:label "owner" ; rdfs:comment "The one person accountable for the action. Someone named in passing is not the owner." ;
+  rdfs:domain act:Action ; rdfs:range prov:Person .
+
+act:due a owl:DatatypeProperty ;
+  rdfs:label "due" ; rdfs:comment "The agreed date the action is due." ;
+  rdfs:domain act:Action ; rdfs:range xsd:date .
+
+act:status a owl:ObjectProperty ;
+  rdfs:label "status" ; rdfs:comment "Where the action stands, one of the concepts in the action status scheme." ;
+  rdfs:domain act:Action ; rdfs:range skos:Concept .
+
+act:StatusScheme a skos:ConceptScheme ; skos:prefLabel "Action status"@en .
+act:open a skos:Concept ; skos:inScheme act:StatusScheme ; skos:prefLabel "Open"@en .
+act:done a skos:Concept ; skos:inScheme act:StatusScheme ; skos:prefLabel "Done"@en .
+act:dropped a skos:Concept ; skos:inScheme act:StatusScheme ; skos:prefLabel "Dropped"@en ;
+  skos:definition "The meeting agreed the action is no longer needed."@en .
+
+act:ActionShape a sh:NodeShape ;
+  sh:targetClass act:Action ;
+  sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:message "An action says what is to be done." ] ;
+  sh:property [ sh:path act:agreedIn ; sh:minCount 1 ; sh:maxCount 1 ; sh:class act:Meeting ;
+                sh:message "An action was agreed in exactly one meeting." ] ;
+  sh:property [ sh:path act:owner ; sh:maxCount 1 ; sh:class prov:Person ;
+                sh:message "An action has at most one owner. Leave the owner out if the notes do not say." ] ;
+  sh:property [ sh:path act:due ; sh:maxCount 1 ; sh:datatype xsd:date ;
+                sh:message "An action has at most one due date, written as a date." ] ;
+  sh:property [ sh:path act:status ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( act:open act:done act:dropped ) ;
+                sh:message "An action is open, done or dropped." ] .

@@ -1,0 +1,134 @@
+"""Build the static site for https://skill-ontology.ai from the Markdown in this repository.
+
+The specification has one source, SPECIFICATION.md at the top of the repository;
+the site renders it and never holds a copy of its own.
+
+    python site/build.py --out _site
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import re
+import shutil
+from pathlib import Path
+
+import markdown
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT / "site"
+DOMAIN = "skill-ontology.ai"
+BASE = f"https://{DOMAIN}"
+REPO = "https://github.com/dromologue-ai/skill-ontology"
+
+# (source, output folder, label in the menu)
+PAGES = [
+    (SITE / "index.md", "", "Overview"),
+    (ROOT / "SPECIFICATION.md", "specification", "Specification"),
+    (SITE / "examples.md", "examples", "Examples"),
+    (ROOT / "CONTRIBUTING.md", "contribute", "Contribute"),
+]
+
+
+def front_matter(text: str) -> tuple[dict, str]:
+    meta: dict[str, str] = {}
+    if text.startswith("---\n"):
+        head, _, text = text[4:].partition("\n---\n")
+        for line in head.splitlines():
+            key, _, value = line.partition(":")
+            meta[key.strip()] = value.strip().strip('"')
+    return meta, text
+
+
+def render(text: str) -> str:
+    md = markdown.Markdown(extensions=["tables", "fenced_code", "toc", "sane_lists"],
+                           extension_configs={"toc": {"permalink": "#", "permalink_title": "Link to this section"}})
+    body = md.convert(text)
+    # Links between pages are written as site paths; links to repository files go to GitHub.
+    body = re.sub(r'href="(CHANGELOG\.md|LICENSE[^"]*|SPECIFICATION\.md)"', lambda m: f'href="{REPO}/blob/main/{m.group(1)}"', body)
+    body = body.replace('<a href="http', '<a rel="noopener" href="http')
+    return body
+
+
+def page(title: str, description: str, path: str, body: str) -> str:
+    current = ' aria-current="page"'
+    nav = "".join(
+        f'<li><a href="/{folder + "/" if folder else ""}"{current if folder == path else ""}>{label}</a></li>'
+        for _, folder, label in PAGES
+    )
+    full_title = title if title == "Skill-O" else f"{title} | Skill-O"
+    url = f"{BASE}/{path + '/' if path else ''}"
+    source = {"specification": "SPECIFICATION.md", "contribute": "CONTRIBUTING.md"}.get(path, f"site/{path or 'index'}.md")
+    return f"""<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(full_title)}</title>
+<meta name="description" content="{html.escape(description)}">
+<link rel="canonical" href="{url}">
+<meta property="og:title" content="{html.escape(full_title)}">
+<meta property="og:description" content="{html.escape(description)}">
+<meta property="og:url" content="{url}">
+<meta property="og:type" content="website">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true">O</span> Skill-O</a>
+  <nav aria-label="Site"><ul>{nav}<li><a rel="noopener" href="{REPO}">GitHub</a></li></ul></nav>
+</header>
+<main id="content">
+{body}
+</main>
+<footer>
+  <p>Skill-O is an open specification for carrying an ontology inside an <a rel="noopener" href="https://agentskills.io">Agent Skills</a> skill.
+  The specification is published under <a rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, the validator under the <a rel="noopener" href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>.
+  <a rel="noopener" href="{REPO}/issues/new/choose">Suggest a change</a> or <a rel="noopener" href="{REPO}/edit/main/{source}">edit this page</a> on GitHub.</p>
+</footer>
+</body>
+</html>
+"""
+
+
+def build(out: Path) -> None:
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    index = []
+    for source, folder, label in PAGES:
+        meta, text = front_matter(source.read_text(encoding="utf-8"))
+        target = out / folder / "index.html" if folder else out / "index.html"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(page(meta.get("title", label), meta.get("description", ""), folder, render(text)), encoding="utf-8")
+        index.append((label, folder, meta.get("description", "")))
+
+    # The specification as plain Markdown, for agents and tools.
+    _, spec = front_matter((ROOT / "SPECIFICATION.md").read_text(encoding="utf-8"))
+    (out / "specification.md").write_text(spec, encoding="utf-8")
+    lines = ["# Skill-O", "", "> An open format for carrying an ontology inside an Agent Skills skill.", ""]
+    lines += [f"- [{label}]({BASE}/{folder + '/' if folder else ''}): {desc}" for label, folder, desc in index]
+    lines += [f"- [Specification as Markdown]({BASE}/specification.md)", f"- [Repository]({REPO})", ""]
+    (out / "llms.txt").write_text("\n".join(lines), encoding="utf-8")
+
+    (out / "404.html").write_text(page("Page not found", "This page does not exist.", "404",
+        '<h1>Page not found</h1><p>Try the <a href="/">overview</a> or the <a href="/specification/">specification</a>.</p>'),
+        encoding="utf-8")
+    sitemap = "".join(f"<url><loc>{BASE}/{folder + '/' if folder else ''}</loc></url>" for _, folder, _ in PAGES)
+    (out / "sitemap.xml").write_text(
+        f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sitemap}</urlset>\n',
+        encoding="utf-8")
+    (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n", encoding="utf-8")
+    (out / "CNAME").write_text(DOMAIN + "\n", encoding="utf-8")
+    (out / ".nojekyll").write_text("", encoding="utf-8")
+    for asset in ("style.css", "favicon.svg"):
+        shutil.copy(SITE / asset, out / asset)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", type=Path, default=ROOT / "_site")
+    build(parser.parse_args().out)
