@@ -129,8 +129,9 @@ Holds the ontologies that the skill's ontology imports with `owl:imports`.
 
 Holds records that show the shapes work.
 
-- Records in `examples/valid/` MUST conform to the shapes.
-- Records in `examples/invalid/` MUST NOT conform. Each SHOULD hold one planted fault, with a comment naming it, so that the example proves a shape catches that fault.
+- Records in `examples/valid/` MUST conform to the shapes. A result of severity `sh:Warning` or `sh:Info` does not stop a record conforming.
+- Records in `examples/invalid/` MUST NOT conform: each MUST draw at least one result, of any severity. Each SHOULD hold one planted fault, with a comment naming it, so that the example proves a shape catches that fault.
+- An invalid example MAY name the shapes its fault breaks, with the property `so:breaks` from the Skill-O namespace `https://skill-ontology.ai/ns#`, as in `:d1 so:breaks dec:DecisionShape .` A checker then removes those statements, and MUST find that every named shape reports a result and that no other shape does.
 
 ### What the folder may hold
 
@@ -143,16 +144,17 @@ Holds records that show the shapes work.
 - Shapes MUST themselves be valid SHACL, as checked by the [SHACL shapes for SHACL](https://www.w3.org/TR/shacl/#shacl-shacl).
 - An ontology SHOULD carry at least one shape for each kind of record the skill writes. An ontology with no shapes names terms but gives no rule a record can be checked against.
 - A shape SHOULD carry `sh:message` in plain language, so that an agent can tell a person what to fix.
+- A shape MAY use `sh:severity` `sh:Warning` or `sh:Info` for advice a record should follow but need not. An app SHOULD report such results without refusing the record.
 
 ## Reusing open vocabularies
 
 A skill SHOULD reuse established vocabularies, such as [SKOS](https://www.w3.org/TR/skos-reference/), [Dublin Core terms](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/), [PROV-O](https://www.w3.org/TR/prov-o/), [FOAF](http://xmlns.com/foaf/spec/), [ORG](https://www.w3.org/TR/vocab-org/), [OWL-Time](https://www.w3.org/TR/owl-time/) and [schema.org](https://schema.org/), rather than define its own term for the same thing. For each term it may:
 
-- **use it directly**, naming the term by its IRI, and MAY declare its type, label and `rdfs:isDefinedBy` so the file reads on its own;
+- **use it directly**, naming the term by its IRI. The skill MAY declare the term's type, label, comment and `rdfs:isDefinedBy`, so the file reads on its own and stays within OWL 2 DL without importing the vocabulary. A declaration is not an axiom about the term's meaning;
 - **specialise it**, with a term of its own that is an `rdfs:subClassOf` or `rdfs:subPropertyOf` the open term;
 - **align with it**, with `skos:closeMatch` or `skos:exactMatch`.
 
-A skill MUST NOT add axioms, such as a domain, a range or a superclass, to a term from another vocabulary. Doing so changes that term's meaning for every skill that uses it.
+Beyond those declarations and alignments, a skill MUST NOT add axioms, such as a domain, a range or a superclass, to a term from another vocabulary. Doing so changes that term's meaning for every skill that uses it.
 
 To import an open vocabulary, a skill SHOULD carry a module that holds only the terms it uses, extracted with a tool such as [ROBOT](https://robot.obolibrary.org/extract), in `ontology/imports/`, and SHOULD NOT carry the whole vocabulary.
 

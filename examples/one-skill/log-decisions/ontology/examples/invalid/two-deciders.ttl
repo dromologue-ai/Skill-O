@@ -2,8 +2,10 @@
 @prefix dec: <https://example.org/ns/decisions#> .
 @prefix prov: <http://www.w3.org/ns/prov#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix so: <https://skill-ontology.ai/ns#> .
 @prefix : <https://example.org/records/fair/> .
 
 :priya a prov:Person ; rdfs:label "Priya" .
 :tom a prov:Person ; rdfs:label "Tom" .
 :d1 a dec:Decision ; rdfs:label "Hold the fair on the green" ; dec:decidedBy :priya , :tom .
+:d1 so:breaks dec:DecisionShape .

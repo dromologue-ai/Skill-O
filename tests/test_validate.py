@@ -200,3 +200,31 @@ def test_a_raised_version_keeps_the_practice(tmp_path):
 
 def test_nothing_found_fails(tmp_path):
     assert main(["validate", str(tmp_path)]) == 1
+
+
+def test_skills_held_in_memory_are_checked():
+    from skill_o.validate import run_files
+
+    home = next(EXAMPLES.glob("*/log-decisions"))
+    files = {p.relative_to(home).as_posix(): p.read_text() for p in home.rglob("*") if p.is_file()}
+    assert run_files({"log-decisions": files})["errors"] == 0
+    files["ontology/ontology.ttl"] = files["ontology/ontology.ttl"].replace('"1.0.0"', '"2.0.0"', 1)
+    result = run_files({"log-decisions": files})
+    assert result["errors"] == 1 and result["findings"][0]["path"] == "log-decisions/ontology/ontology.ttl"
+    with pytest.raises(ValueError):
+        run_files({"log-decisions": {"../escape.md": "x"}})
+
+
+def test_an_invalid_example_must_break_the_shape_it_names(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/ontology/examples/invalid/no-decider.ttl", "so:breaks dec:DecisionShape", "so:breaks dec:OtherShape")
+    found = messages(run([root]))
+    assert "says it breaks dec:OtherShape, but that shape reports nothing" in found
+    assert "breaks dec:DecisionShape as well as the shapes it names" in found
+
+
+def test_a_fault_caught_only_as_a_warning_still_counts(tmp_path):
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/ontology/ontology.ttl", "sh:targetClass dec:Decision ;", "sh:targetClass dec:Decision ; sh:severity sh:Warning ;")
+    result = run([root])
+    assert result["errors"] == 0, result["findings"]

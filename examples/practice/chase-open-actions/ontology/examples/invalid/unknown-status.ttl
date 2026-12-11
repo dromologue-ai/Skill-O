@@ -1,7 +1,9 @@
 # Planted fault: a status outside the scheme. The shape must refuse it.
 @prefix act: <https://example.org/ns/actions#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix so: <https://skill-ontology.ai/ns#> .
 @prefix : <https://example.org/records/fair/> .
 
 :m1 a act:Meeting ; rdfs:label "Fair committee, 4 March" .
 :a1 a act:Action ; rdfs:label "Book the school hall" ; act:agreedIn :m1 ; act:status :nearly-done .
+:a1 so:breaks act:ActionShape .

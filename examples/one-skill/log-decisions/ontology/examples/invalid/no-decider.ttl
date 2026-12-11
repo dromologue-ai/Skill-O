@@ -1,6 +1,8 @@
 # Planted fault: a decision nobody made. The shape must refuse it.
 @prefix dec: <https://example.org/ns/decisions#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix so: <https://skill-ontology.ai/ns#> .
 @prefix : <https://example.org/records/fair/> .
 
 :d1 a dec:Decision ; rdfs:label "Hold the fair on the green" .
+:d1 so:breaks dec:DecisionShape .

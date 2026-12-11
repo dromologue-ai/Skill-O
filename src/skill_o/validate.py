@@ -21,6 +21,7 @@ from rdflib.compare import isomorphic
 from rdflib.namespace import OWL, RDF, RDFS, SH, SKOS
 
 SPEC_VERSIONS = {"0.1"}
+BREAKS = URIRef("https://skill-ontology.ai/ns#breaks")
 ONTOLOGY_DIR = "ontology"
 MAIN_FILE = "ontology.ttl"
 ALLOWED_SUFFIXES = {".ttl", ".md"}
@@ -305,13 +306,30 @@ def check_shapes_and_examples(skill: Skill, folder: Path, graph: Graph) -> None:
             data = parse(example, skill)
             if data is None:
                 continue
-            conforms, _, text = validate(data, shacl_graph=graph, ont_graph=graph, inference="none", allow_warnings=True)
+            # An invalid example may name the shapes it breaks with so:breaks; those statements are not part of the record.
+            named = {o for o in data.objects(None, BREAKS)}
+            data.remove((None, BREAKS, None))
+            # A valid record may draw warnings; a planted fault counts as caught by a result at any severity.
+            conforms, report, text = validate(data, shacl_graph=graph, ont_graph=graph, inference="none",
+                                              allow_warnings=should_conform)
             if should_conform and not conforms:
                 first = next((line.strip() for line in text.splitlines() if "Message:" in line), "see the SHACL report")
                 skill.error(f"a valid example does not conform to the shapes ({first})", example)
             if not should_conform and conforms:
                 skill.error("an invalid example conforms to the shapes, so the rule it plants a fault "
                             "against does not catch it", example)
+            if not should_conform and not conforms and named:
+                hit = set()
+                for source in report.objects(None, SH.sourceShape):
+                    hit.add(source)
+                    hit.update(graph.subjects(SH.property, source))
+                short = lambda terms: ", ".join(sorted(graph.namespace_manager.normalizeUri(t) for t in terms))
+                if named - hit:
+                    skill.error(f"an invalid example says it breaks {short(named - hit)}, but that shape reports nothing", example)
+                others = {t for t in hit if isinstance(t, URIRef)} - named
+                if others:
+                    skill.error(f"an invalid example breaks {short(others)} as well as the shapes it names; "
+                                "plant one fault at a time", example)
 
 
 def check_together(skills: list[Skill]) -> tuple[list[Finding], list[dict]]:
@@ -361,6 +379,30 @@ def run(paths: list[Path]) -> dict:
         "findings": [f.as_dict() for f in findings],
         "practices": practices,
     }
+
+
+def run_files(skills: dict[str, dict[str, str]]) -> dict:
+    """Check skills held in memory, each a map from a path inside the skill to its text, keyed by the skill's folder name.
+    For apps that receive skills as uploads rather than folders. Paths are checked to stay inside their skill."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="skill-o-") as tmp:
+        root = Path(tmp)
+        for name, files in skills.items():
+            home = (root / name).resolve()
+            if home.parent != root.resolve():
+                raise ValueError(f"{name!r} is not a plain folder name")
+            for rel, text in files.items():
+                target = (home / rel).resolve()
+                if not target.is_relative_to(home):
+                    raise ValueError(f"{rel!r} is outside its skill")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8")
+        result = run([root])
+    prefix = str(root) + "/"
+    for f in result["findings"]:
+        f["path"] = f["path"].replace(prefix, "")
+    return result
 
 
 def main(argv: list[str] | None = None) -> int:
