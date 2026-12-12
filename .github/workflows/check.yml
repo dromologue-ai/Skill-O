@@ -20,5 +20,10 @@ jobs:
       - run: pytest -q
       - run: skill-o validate --strict examples
       - name: Every example is a valid Agent Skills skill
-        run: for d in examples/*/*/; do agentskills validate "$d"; done
+        run: for f in examples/*/*/SKILL.md; do agentskills validate "$(dirname "$f")"; done
+      - name: The worked example runs as the page says
+        run: |
+          ! skill-o check examples/practice/record-meeting-actions examples/worked-example/actions-first-draft.ttl
+          skill-o check examples/practice/record-meeting-actions examples/worked-example/actions.ttl
+          skill-o check examples/practice/chase-open-actions examples/worked-example/actions-a-week-later.ttl
       - run: python site/build.py --out _site

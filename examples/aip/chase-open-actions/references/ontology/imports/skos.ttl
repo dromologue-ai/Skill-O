@@ -1,0 +1,19 @@
+# A module of SKOS, the W3C Simple Knowledge Organization System
+# (https://www.w3.org/TR/skos-reference/), holding only the terms the actions
+# ontology uses. Term definitions follow the SKOS Reference, W3C Recommendation
+# of 18 August 2009.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+<http://www.w3.org/2004/02/skos/core> a owl:Ontology ;
+  rdfs:label "SKOS (module)" ;
+  rdfs:comment "The SKOS terms the actions ontology uses: concepts, concept schemes and their labels." ;
+  rdfs:seeAlso <https://www.w3.org/TR/skos-reference/> .
+
+skos:Concept a owl:Class ; rdfs:label "Concept"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+skos:ConceptScheme a owl:Class ; rdfs:label "Concept Scheme"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+skos:inScheme a owl:ObjectProperty ; rdfs:label "is in scheme"@en ; rdfs:range skos:ConceptScheme ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+skos:prefLabel a owl:AnnotationProperty ; rdfs:label "preferred label"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+skos:definition a owl:AnnotationProperty ; rdfs:label "definition"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .

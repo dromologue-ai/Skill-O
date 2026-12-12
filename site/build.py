@@ -26,7 +26,9 @@ REPO = "https://github.com/dromologue-ai/skill-ontology"
 PAGES = [
     (SITE / "index.md", "", "Overview"),
     (ROOT / "SPECIFICATION.md", "specification", "Specification"),
+    (SITE / "worked-example.md", "worked-example", "Worked example"),
     (SITE / "examples.md", "examples", "Examples"),
+    (SITE / "formats.md", "formats", "Agent Skills and AIP"),
     (ROOT / "CONTRIBUTING.md", "contribute", "Contribute"),
 ]
 

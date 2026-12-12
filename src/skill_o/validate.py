@@ -160,6 +160,49 @@ def check_skill(skill_dir: Path) -> Skill:
     return skill
 
 
+AIP_FILE = "procedure.aip"
+AIP_ONTOLOGY_DIR = "references/ontology"
+
+
+def check_procedure(proc_dir: Path) -> Skill:
+    """Check an AIP procedure folder (procedure.aip) that carries its ontology in references/ontology/.
+
+    AIP has no metadata, so the ontology's IRI and version are read from ontology.ttl itself.
+    The procedure's own syntax is for AIP's validator, not this one."""
+    skill = Skill(proc_dir, name=f"{proc_dir.name} (AIP)")
+    folder = proc_dir / AIP_ONTOLOGY_DIR
+    if (proc_dir / ONTOLOGY_DIR).exists():
+        skill.error("an AIP procedure may hold only references/, assets/ and scripts/ beside procedure.aip; "
+                    f"put the ontology in {AIP_ONTOLOGY_DIR}/", proc_dir / ONTOLOGY_DIR)
+    if not folder.is_dir():
+        return skill  # a procedure without an ontology: nothing more to check
+    main = folder / MAIN_FILE
+    if not main.is_file():
+        skill.error(f"{AIP_ONTOLOGY_DIR}/ has no {MAIN_FILE}", folder)
+        return skill
+    graph = parse(main, skill)
+    if graph is None:
+        return skill
+    declared = ontologies_in(graph)
+    if len(declared) != 1:
+        skill.error(f"{MAIN_FILE} must declare exactly one owl:Ontology (found {len(declared)})", main)
+        return skill
+    name = next(iter(declared))
+    skill.iri = str(name)
+    infos = sorted(str(o) for o in graph.objects(name, OWL.versionInfo))
+    if len(infos) != 1 or not SEMVER.match(infos[0]):
+        skill.error("an AIP procedure has no metadata, so ontology.ttl must give exactly one "
+                    "owl:versionInfo, a semantic version such as \"1.0.0\"", main)
+        return skill
+    skill.version = infos[0]
+    text = (proc_dir / AIP_FILE).read_text(encoding="utf-8")
+    if f"{AIP_ONTOLOGY_DIR}/" not in text:
+        skill.warn(f"procedure.aip never names {AIP_ONTOLOGY_DIR}/ in a Use line, so an agent may not know to read it",
+                   proc_dir / AIP_FILE)
+    check_folder(skill, folder)
+    return skill
+
+
 def check_folder(skill: Skill, folder: Path) -> None:
     total = 0
     for item in sorted(folder.rglob("*")):
@@ -359,16 +402,19 @@ def check_together(skills: list[Skill]) -> tuple[list[Finding], list[dict]]:
 def find_skills(paths: list[Path]) -> list[Path]:
     found: list[Path] = []
     for path in paths:
-        if (path / "SKILL.md").is_file():
+        if (path / "SKILL.md").is_file() or (path / AIP_FILE).is_file():
             found.append(path)
         elif path.is_dir():
-            found.extend(sorted(p.parent for p in path.rglob("SKILL.md") if ONTOLOGY_DIR not in p.parent.parts[len(path.parts):]))
+            homes = {p.parent for pattern in ("SKILL.md", AIP_FILE) for p in path.rglob(pattern)
+                     if ONTOLOGY_DIR not in p.parent.parts[len(path.parts):]}
+            found.extend(sorted(homes))
     return found
 
 
 def run(paths: list[Path]) -> dict:
     dirs = find_skills(paths)
-    skills = [check_skill(d) for d in dirs]
+    # A folder with SKILL.md is an Agent Skills skill, even if AIP exported it; one with only procedure.aip is an AIP procedure.
+    skills = [check_skill(d) if (d / "SKILL.md").is_file() else check_procedure(d) for d in dirs]
     together, practices = check_together(skills)
     findings = [f for s in skills for f in s.findings] + together
     return {
@@ -405,6 +451,44 @@ def run_files(skills: dict[str, dict[str, str]]) -> dict:
     return result
 
 
+def load_ontology(home: Path) -> tuple[Skill, Graph | None]:
+    """Check one skill or AIP procedure and return it with its whole ontology: terms, shapes and imports."""
+    skill = check_skill(home) if (home / "SKILL.md").is_file() else check_procedure(home)
+    return skill, skill.graph
+
+
+def check_records(home: Path, records: list[Path]) -> dict:
+    """Check records against the shapes a skill carries, as an agent or app would after the skill writes them."""
+    from pyshacl import validate
+
+    skill, graph = load_ontology(home)
+    if graph is None:
+        problems = [f["message"] for f in (x.as_dict() for x in skill.findings) if f["level"] == "error"]
+        reason = problems[0] if problems else "it carries no ontology"
+        return {"skill": str(home), "checked": False, "reason": reason, "conforms": False, "results": []}
+    data = Graph()
+    for prefix, namespace in graph.namespaces():
+        data.bind(prefix, namespace, replace=True)
+    for record in records:
+        data.parse(record, format="turtle")
+        for prefix, namespace in Graph().parse(record, format="turtle").namespaces():
+            data.bind(prefix, namespace, replace=True)
+    conforms, report, _ = validate(data, shacl_graph=graph, ont_graph=graph, inference="none", allow_warnings=True)
+    short = data.namespace_manager.normalizeUri
+    results = []
+    for r in report.subjects(RDF.type, SH.ValidationResult):
+        path = report.value(r, SH.resultPath)
+        results.append({
+            "severity": short(report.value(r, SH.resultSeverity)).split(":")[-1].split("#")[-1],
+            "focus": short(report.value(r, SH.focusNode)),
+            "path": short(path) if isinstance(path, URIRef) else None,
+            "message": str(report.value(r, SH.resultMessage) or "no message"),
+        })
+    results.sort(key=lambda r: (r["severity"] != "Violation", r["focus"], r["path"] or ""))
+    return {"skill": str(home), "ontology": skill.iri, "version": skill.version, "checked": True,
+            "conforms": conforms, "results": results}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="skill-o",
         description="Check Agent Skills skills against Skill-O, the open format for ontologies in skills.")
@@ -413,7 +497,30 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("paths", nargs="+", type=Path)
     v.add_argument("--json", action="store_true", help="print the result as JSON")
     v.add_argument("--strict", action="store_true", help="treat warnings as errors")
+    c = sub.add_parser("check", help="check records against the shapes in a skill's ontology")
+    c.add_argument("skill", type=Path, help="the skill (or AIP procedure) whose ontology the records use")
+    c.add_argument("records", nargs="+", type=Path, help="Turtle files holding the records")
+    c.add_argument("--json", action="store_true", help="print the result as JSON")
+    c.add_argument("--strict", action="store_true", help="treat warnings as failures")
     args = parser.parse_args(argv)
+
+    if args.command == "check":
+        result = check_records(args.skill, args.records)
+        if args.json:
+            print(json.dumps(result, indent=2))
+        elif not result["checked"]:
+            print(f"NOT CHECKED: {result['skill']}: {result['reason']}")
+        else:
+            for r in result["results"]:
+                where = f"{r['focus']} {r['path']}" if r["path"] else r["focus"]
+                print(f"{r['severity'].upper()}: {where}: {r['message']}")
+            count = sum(1 for r in result["results"] if r["severity"] == "Violation")
+            print(f"<{result['ontology']}> {result['version']}: "
+                  + ("the records conform." if result["conforms"] else f"{count} violation(s)."))
+        if not result["checked"]:
+            return 2
+        failed = not result["conforms"] or (args.strict and result["results"])
+        return 1 if failed else 0
 
     result = run(args.paths)
     if args.json:

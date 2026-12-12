@@ -1,0 +1,21 @@
+# The first draft an agent wrote from notes.md, before checking it. It has two faults.
+@prefix act: <https://example.org/ns/actions#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix : <https://example.org/records/riverside/> .
+
+:m-2026-12-03 a act:Meeting ; rdfs:label "Riverside Allotments committee, 3 December 2026" .
+:tom a prov:Person ; rdfs:label "Tom" .
+:dev a prov:Person ; rdfs:label "Dev" .
+:esther a prov:Person ; rdfs:label "Esther" .
+:sam a prov:Person ; rdfs:label "Sam" .
+
+:troughs a act:Action ; rdfs:label "Get quotes from two plumbers for the leaking troughs" ;
+  act:agreedIn :m-2026-12-03 ; act:owner :tom, :dev ; act:due "2026-12-17"^^xsd:date ; act:status act:open .
+:seed-swap a act:Action ; rdfs:label "Book the church hall for the seed swap on 14 March" ;
+  act:agreedIn :m-2026-12-03 ; act:owner :esther ; act:due "2027-01-10"^^xsd:date ; act:status act:open .
+:council a act:Action ; rdfs:label "Write to the council about the land behind the depot" ;
+  act:agreedIn :m-2026-12-03 ; act:status "unassigned" .
+:keys a act:Action ; rdfs:label "Cut two spare keys for the tool shed" ;
+  act:agreedIn :m-2026-12-03 ; act:owner :sam ; act:due "2026-12-10"^^xsd:date ; act:status act:open .

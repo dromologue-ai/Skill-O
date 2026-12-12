@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1 (draft), 12 December 2026
+
+The specification gains a section on AIP procedures, which carry the ontology in `references/ontology/` and name it in `ontology.ttl`, and says when a record conforms. Reference validator 0.2.0 checks AIP procedures alongside skills and adds `skill-o check`, which checks records against a skill's shapes. The site gains a worked example and a page on Agent Skills and AIP, and the overview explains why the format is needed. The proposal to Agent Skills moves to `proposals/agent-skills.md`, beside a new proposal to AIP.
+
 ## 0.1 (draft), 11 December 2026
 
 First public draft. A skill names its ontology in `metadata.ontology` and `metadata.ontology-version`, and may name the Skill-O version in `metadata.skill-o`. It carries the ontology in `ontology/ontology.ttl`, with any imports in `ontology/imports/` and example records in `ontology/examples/valid/` and `ontology/examples/invalid/`. Shapes are limited to SHACL Core. Skills naming the same ontology form a practice, and skills naming the same ontology and version must carry the same graph. Reference validator `skill-o` 0.1.0.

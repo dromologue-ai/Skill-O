@@ -1,11 +1,11 @@
 ---
 title: Examples
-description: Three Skill-O examples: a plain skill, a skill with its own ontology, and two skills that share one.
+description: Skill-O examples: a plain skill, a skill with its own ontology, two skills that share one, and an AIP procedure.
 ---
 
 # Examples
 
-> Three examples, each a complete skill you can copy. The validator's tests run on all of them.
+> Four examples, each complete and ready to copy. The validator's tests run on all of them, and the [worked example](/worked-example/) runs the shared ontology end to end.
 
 All three are in the [examples folder](https://github.com/dromologue-ai/skill-ontology/tree/main/examples) of the repository. The organisations, people and IRIs under `example.org` are fictional.
 
@@ -44,3 +44,7 @@ $ skill-o validate examples
 PRACTICE: <https://example.org/ns/actions#> major 1: chase-open-actions, record-meeting-actions
 4 skill(s), 3 with an ontology: 0 error(s), 0 warning(s).
 ```
+
+## The same skill as an AIP procedure
+
+[`chase-open-actions`](https://github.com/dromologue-ai/skill-ontology/tree/main/examples/aip/chase-open-actions) under `examples/aip/` is the chasing skill written as an [AIP](https://github.com/zach-blumenfeld/aip) procedure. It carries the same ontology in `references/ontology/`, so the validator counts it in the same practice, and it checks the records in an `Execute` step that runs `scripts/check_records.py`. [Agent Skills and AIP](/formats/) explains the layout.

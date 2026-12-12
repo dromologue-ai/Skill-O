@@ -12,7 +12,7 @@ EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 
 def copy(tmp_path: Path, *names: str) -> Path:
     for name in names:
-        src = next(EXAMPLES.glob(f"*/{name}"))
+        src = next(p for p in EXAMPLES.glob(f"*/{name}") if p.parent.name != "aip")
         shutil.copytree(src, tmp_path / name)
     return tmp_path
 
@@ -29,10 +29,10 @@ def messages(result: dict, level: str = "error") -> str:
 
 def test_examples_conform_and_the_practice_is_found():
     result = run([EXAMPLES])
-    assert result["skills"] == 4 and result["with_ontology"] == 3
+    assert result["skills"] == 5 and result["with_ontology"] == 4
     assert result["errors"] == 0 and result["warnings"] == 0, result["findings"]
     assert result["practices"] == [{"ontology": "https://example.org/ns/actions#", "major": "1",
-                                    "skills": ["chase-open-actions", "record-meeting-actions"],
+                                    "skills": ["chase-open-actions", "chase-open-actions (AIP)", "record-meeting-actions"],
                                     "versions": ["1.0.0"]}]
     assert main(["validate", str(EXAMPLES)]) == 0
 
@@ -228,3 +228,72 @@ def test_a_fault_caught_only_as_a_warning_still_counts(tmp_path):
     edit(root / "log-decisions/ontology/ontology.ttl", "sh:targetClass dec:Decision ;", "sh:targetClass dec:Decision ; sh:severity sh:Warning ;")
     result = run([root])
     assert result["errors"] == 0, result["findings"]
+
+
+# AIP procedures (https://github.com/zach-blumenfeld/aip) carry the ontology in references/ontology/.
+
+AIP = EXAMPLES / "aip" / "chase-open-actions"
+WORKED = EXAMPLES / "worked-example"
+
+
+def aip_copy(tmp_path: Path) -> Path:
+    target = tmp_path / "chase-open-actions"
+    shutil.copytree(AIP, target)
+    return target
+
+
+def test_an_aip_procedure_joins_the_practice_of_its_ontology(tmp_path):
+    copy(tmp_path, "record-meeting-actions")
+    aip_copy(tmp_path)
+    result = run([tmp_path])
+    assert result["errors"] == 0, result["findings"]
+    assert result["practices"][0]["skills"] == ["chase-open-actions (AIP)", "record-meeting-actions"]
+
+
+def test_an_aip_procedure_must_give_its_version_in_the_ontology(tmp_path):
+    home = aip_copy(tmp_path)
+    edit(home / "references/ontology/ontology.ttl", 'owl:versionInfo "1.0.0" ;', "")
+    assert "exactly one owl:versionInfo" in messages(run([tmp_path]))
+
+
+def test_an_aip_procedure_keeps_the_ontology_under_references(tmp_path):
+    home = aip_copy(tmp_path)
+    shutil.copytree(home / "references/ontology", home / "ontology")
+    assert "put the ontology in references/ontology/" in messages(run([tmp_path]))
+
+
+def test_an_aip_procedure_that_drifts_from_its_practice_fails(tmp_path):
+    copy(tmp_path, "record-meeting-actions")
+    home = aip_copy(tmp_path)
+    edit(home / "references/ontology/ontology.ttl", '"Dropped"@en', '"Abandoned"@en')
+    assert "must carry the same graph" in messages(run([tmp_path]))
+
+
+def test_an_aip_procedure_should_point_to_its_ontology(tmp_path):
+    home = aip_copy(tmp_path)
+    text = (home / "procedure.aip").read_text(encoding="utf-8").replace("references/ontology/", "references/")
+    (home / "procedure.aip").write_text(text, encoding="utf-8")
+    assert "never names references/ontology/" in messages(run([tmp_path]), "warning")
+
+
+# Checking records: the worked example, step by step.
+
+def test_the_first_draft_fails_with_both_faults(capsys):
+    assert main(["check", str(EXAMPLES / "practice/record-meeting-actions"),
+                 str(WORKED / "actions-first-draft.ttl")]) == 1
+    out = capsys.readouterr().out
+    assert ":troughs act:owner: An action has at most one owner." in out
+    assert ":council act:status: An action is open, done or dropped." in out
+    assert "2 violation(s)." in out
+
+
+def test_the_fixed_records_conform_for_both_skills_and_the_aip_procedure():
+    assert main(["check", str(EXAMPLES / "practice/record-meeting-actions"), str(WORKED / "actions.ttl")]) == 0
+    assert main(["check", str(EXAMPLES / "practice/chase-open-actions"),
+                 str(WORKED / "actions-a-week-later.ttl")]) == 0
+    assert main(["check", str(AIP), str(WORKED / "actions-a-week-later.ttl")]) == 0
+
+
+def test_records_cannot_be_checked_against_a_plain_skill(capsys):
+    assert main(["check", str(EXAMPLES / "plain-skill/write-a-thank-you-note"), str(WORKED / "actions.ttl")]) == 2
+    assert "NOT CHECKED" in capsys.readouterr().out
