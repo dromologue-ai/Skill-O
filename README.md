@@ -4,7 +4,7 @@
 [![Specification: CC BY 4.0](https://img.shields.io/badge/specification-CC%20BY%204.0-1f5f5b)](LICENSE)
 [![Validator: Apache 2.0](https://img.shields.io/badge/validator-Apache%202.0-1f5f5b)](LICENSE-APACHE)
 
-Skill-O is an open standard for carrying an ontology inside an [Agent Skills](https://agentskills.io) skill (the skill format used by Claude and other AI agents) or an [AIP](https://github.com/zach-blumenfeld/aip) procedure, so that skills can share records and an app can check them. The ontology is written in W3C standards: OWL for the terms, SHACL for the rules, SKOS for controlled lists, all in Turtle. This repository holds the specification, a Python reference validator, examples and the site.
+Skill-O is an open standard for carrying an ontology inside a skill, so that skills can share records and an app can check them. The ontology is written in W3C standards: RDF and OWL 2 for the terms, SHACL Core for the rules, SKOS for controlled lists, all in Turtle, reusing open vocabularies such as Dublin Core terms and PROV-O. Skill-O carries it inside the formats agents already load. Its two target formats today are [Agent Skills](https://agentskills.io) skills (the format used by Claude and other AI agents) and [AIP](https://github.com/zach-blumenfeld/aip) procedures. This repository holds the specification, a Python reference validator, examples and the site.
 
 Read it at **https://skill-ontology.ai**.
 
@@ -25,7 +25,23 @@ metadata:
   skill-o: "0.1"
 ```
 
-Skills that name the same ontology form a practice and can read each other's records. An app that knows nothing about Skill-O loads the skill unchanged, since Agent Skills already allows both the folder and the keys. An [AIP](https://github.com/zach-blumenfeld/aip) procedure carries the same folder under `references/ontology/`; [Agent Skills and AIP](https://skill-ontology.ai/formats/) explains both.
+Skills that name the same ontology form a practice and can read each other's records. An app that knows nothing about Skill-O loads the skill unchanged, since Agent Skills already allows both the folder and the keys. An [AIP](https://github.com/zach-blumenfeld/aip) procedure carries the same folder under `references/ontology/`.
+
+## Standards
+
+Skill-O defines no new data format. It implements these standards, and changes none of them:
+
+| Standard | How Skill-O uses it |
+|---|---|
+| [RDF 1.1](https://www.w3.org/TR/rdf11-concepts/) and [Turtle 1.1](https://www.w3.org/TR/turtle/) | The data model and the file format of every ontology and example record |
+| [OWL 2](https://www.w3.org/TR/owl2-overview/) | Classes, properties and the ontology header with its IRI and version |
+| [SHACL](https://www.w3.org/TR/shacl/) | The rules records must meet, in SHACL Core only, checked against SHACL-SHACL |
+| [SKOS](https://www.w3.org/TR/skos-reference/) | Concept schemes for closed lists, and alignment with outside terms |
+| [Dublin Core terms](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/), [PROV-O](https://www.w3.org/TR/prov-o/), [FOAF](http://xmlns.com/foaf/spec/), [ORG](https://www.w3.org/TR/vocab-org/), [OWL-Time](https://www.w3.org/TR/owl-time/), [schema.org](https://schema.org/) | Reused in preference to new terms, carried as small modules |
+| [JSON-LD 1.1](https://www.w3.org/TR/json-ld11/) | A second way to write records |
+| [Semantic Versioning 2.0.0](https://semver.org/) and [IRIs](https://www.rfc-editor.org/rfc/rfc3987) | The version and the name of each ontology |
+
+It targets two packaging formats and asks neither to change: [Agent Skills](https://agentskills.io/specification), which it extends with an optional folder and three metadata keys, and [AIP](https://github.com/zach-blumenfeld/aip), whose `references/` folder carries the ontology as it stands. [STANDARDS.md](STANDARDS.md), also at [skill-ontology.ai/standards](https://skill-ontology.ai/standards/), sets out the relationship to each in full.
 
 ## A worked example you can run
 
@@ -57,6 +73,7 @@ and the second, `the records conform.` The [worked example](https://skill-ontolo
 | Path | What it holds |
 |---|---|
 | [`SPECIFICATION.md`](SPECIFICATION.md) | The specification, the one source the site renders. |
+| [`STANDARDS.md`](STANDARDS.md) | The standards Skill-O implements and the formats it targets. |
 | [`examples/`](examples) | A plain skill, a skill with its own ontology, two skills sharing one, the same chasing skill as an AIP procedure, and the worked example's records. |
 | [`src/skill_o/`](src/skill_o) | The reference validator: `skill-o validate` checks skills and procedures, `skill-o check` checks records. |
 | [`tests/`](tests) | One test for each rule, each with a planted fault the validator must catch, and the worked example's steps. |

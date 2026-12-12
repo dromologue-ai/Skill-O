@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def test_every_page_tells_search_engines_what_it_is(tmp_path):
     subprocess.run([sys.executable, str(ROOT / "site" / "build.py"), "--out", str(tmp_path)], check=True)
-    pages = sorted(tmp_path.glob("**/index.html"))
+    pages = sorted(p for p in tmp_path.glob("**/index.html") if p.parent.name != "formats")
     assert len(pages) == 6
     for page in pages:
         text = page.read_text(encoding="utf-8")
@@ -22,3 +22,11 @@ def test_every_page_tells_search_engines_what_it_is(tmp_path):
         nodes = [json.loads(m) for m in re.findall(r'<script type="application/ld\+json">(.*?)</script>', text, re.S)]
         assert any(n["@type"] == "WebPage" and n["url"] == url and n["inLanguage"] == "en-GB" for n in nodes), page
     assert 'name="robots" content="noindex"' in (tmp_path / "404.html").read_text(encoding="utf-8")  # a missing page is not indexed
+
+
+def test_a_moved_page_sends_the_reader_on(tmp_path):
+    subprocess.run([sys.executable, str(ROOT / "site" / "build.py"), "--out", str(tmp_path)], check=True)
+    old = (tmp_path / "formats" / "index.html").read_text(encoding="utf-8")
+    assert '<meta http-equiv="refresh" content="0; url=/standards/">' in old and 'noindex' in old
+    assert (tmp_path / "standards" / "index.html").exists()
+    assert "/formats/" not in (tmp_path / "sitemap.xml").read_text(encoding="utf-8")

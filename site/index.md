@@ -61,7 +61,7 @@ The folder holds data only. Shapes are limited to SHACL Core, with no SPARQL, sc
 
 ## Get started
 
-Read the [worked example](/worked-example/) and run it: it takes ten minutes and shows a check catching two faults an agent made. Then read the [specification](/specification/), look at the [examples](/examples/), and see how Skill-O sits in [Agent Skills and AIP](/formats/). Check your own skills with the reference validator:
+Read the [worked example](/worked-example/) and run it: it takes ten minutes and shows a check catching two faults an agent made. Look at it in [ProntoView](/viewer/), then read the [specification](/specification/), look at the [examples](/examples/), and see how Skill-O relates to [each standard it uses](/standards/). Check your own skills with the reference validator:
 
 ```bash
 pip install "skill-o @ git+https://github.com/dromologue-ai/Skill-O"

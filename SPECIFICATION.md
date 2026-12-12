@@ -11,7 +11,7 @@ description: The Skill-O specification: where a skill keeps its ontology, the SK
 
 Version 0.1, draft of 11 December 2026. Canonical address: https://skill-ontology.ai/specification
 
-Skill-O extends the [Agent Skills specification](https://agentskills.io/specification). Every skill that conforms to Skill-O is also a valid Agent Skills skill, and an app that knows nothing about ontologies loads it unchanged.
+Skill-O extends the [Agent Skills specification](https://agentskills.io/specification). Every skill that conforms to Skill-O is also a valid Agent Skills skill, and an app that knows nothing about ontologies loads it unchanged. It carries the same ontology in an [AIP](https://github.com/zach-blumenfeld/aip) procedure, as [AIP procedures](#aip-procedures) describes. The ontology itself is written in W3C standards, RDF, Turtle, OWL 2, SHACL and SKOS, and [STANDARDS.md](STANDARDS.md) sets out how Skill-O relates to each standard it implements and each format it targets.
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) when, and only when, they appear in capitals.
 

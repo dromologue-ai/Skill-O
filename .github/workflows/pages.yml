@@ -20,6 +20,8 @@ jobs:
           python-version: "3.13"
       - run: pip install markdown==3.7
       - run: python site/build.py --out _site
+      - name: The worked example in ProntoView
+        run: sh site/viewer.sh _site/viewer
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

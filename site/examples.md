@@ -47,4 +47,4 @@ PRACTICE: <https://example.org/ns/actions#> major 1: chase-open-actions, record-
 
 ## The same skill as an AIP procedure
 
-[`chase-open-actions`](https://github.com/dromologue-ai/Skill-O/tree/main/examples/aip/chase-open-actions) under `examples/aip/` is the chasing skill written as an [AIP](https://github.com/zach-blumenfeld/aip) procedure. It carries the same ontology in `references/ontology/`, so the validator counts it in the same practice, and it checks the records in an `Execute` step that runs `scripts/check_records.py`. [Agent Skills and AIP](/formats/) explains the layout.
+[`chase-open-actions`](https://github.com/dromologue-ai/Skill-O/tree/main/examples/aip/chase-open-actions) under `examples/aip/` is the chasing skill written as an [AIP](https://github.com/zach-blumenfeld/aip) procedure. It carries the same ontology in `references/ontology/`, so the validator counts it in the same practice, and it checks the records in an `Execute` step that runs `scripts/check_records.py`. [Standards](/standards/) explains the layout.

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+A new document, STANDARDS.md, sets out the standards Skill-O implements (RDF, Turtle, OWL 2, SHACL Core, SKOS, the open vocabularies it reuses, JSON-LD, Semantic Versioning and IRIs) and treats Agent Skills and AIP as target formats. The site renders it at /standards/, replacing the Agent Skills and AIP page, whose old address redirects. The specification and the README point to it. The worked example can be seen in ProntoView at /viewer/, a read-only page that holds only the example's ontology and records, with a link to download ProntoView.
+
 ## 0.1 (draft), 12 December 2026
 
 The specification gains a section on AIP procedures, which carry the ontology in `references/ontology/` and name it in `ontology.ttl`, and says when a record conforms. Reference validator 0.2.0 checks AIP procedures alongside skills and adds `skill-o check`, which checks records against a skill's shapes. The site gains a worked example and a page on Agent Skills and AIP, and the overview explains why the format is needed. The proposal to Agent Skills moves to `proposals/agent-skills.md`, beside a new proposal to AIP.

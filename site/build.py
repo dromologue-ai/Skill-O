@@ -43,9 +43,11 @@ PAGES = [
     (ROOT / "SPECIFICATION.md", "specification", "Specification"),
     (SITE / "worked-example.md", "worked-example", "Worked example"),
     (SITE / "examples.md", "examples", "Examples"),
-    (SITE / "formats.md", "formats", "Agent Skills and AIP"),
+    (ROOT / "STANDARDS.md", "standards", "Standards"),
     (ROOT / "CONTRIBUTING.md", "contribute", "Contribute"),
 ]
+# Old address: new address. A page that moves is listed here, so links to the old one still work.
+MOVED = {"formats": "standards"}
 
 
 def front_matter(text: str) -> tuple[dict, str]:
@@ -64,6 +66,7 @@ def render(text: str) -> str:
     body = md.convert(text)
     # Links between pages are written as site paths; links to repository files go to GitHub.
     body = re.sub(r'href="(CHANGELOG\.md|LICENSE[^"]*|SPECIFICATION\.md)"', lambda m: f'href="{REPO}/blob/main/{m.group(1)}"', body)
+    body = body.replace('href="STANDARDS.md"', 'href="/standards/"')
     body = body.replace('<a href="http', '<a rel="noopener" href="http')
     return body
 
@@ -82,7 +85,7 @@ def page(title: str, description: str, path: str, body: str) -> str:
                           "isPartOf": {"@type": "WebSite", "@id": BASE + "/#website", "name": "Skill-O", "url": BASE + "/"}},
                          ensure_ascii=False).replace("<", "\\u003c")
     robots = '<meta name="robots" content="noindex">' if path == "404" else ""
-    source = {"specification": "SPECIFICATION.md", "contribute": "CONTRIBUTING.md"}.get(path, f"site/{path or 'index'}.md")
+    source = {"specification": "SPECIFICATION.md", "standards": "STANDARDS.md", "contribute": "CONTRIBUTING.md"}.get(path, f"site/{path or 'index'}.md")
     return f"""<!DOCTYPE html>
 <html lang="en-GB">
 <head>
@@ -152,6 +155,15 @@ def build(out: Path) -> None:
     lines += [f"- [{label}]({BASE}/{folder + '/' if folder else ''}): {desc}" for label, folder, desc in index]
     lines += [f"- [Specification as Markdown]({BASE}/specification.md)", f"- [Repository]({REPO})", ""]
     (out / "llms.txt").write_text("\n".join(lines), encoding="utf-8")
+
+    # Pages that moved keep their old address, which sends the reader on.
+    for old, new in MOVED.items():
+        (out / old).mkdir(parents=True, exist_ok=True)
+        (out / old / "index.html").write_text(
+            f'<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><title>Moved</title>'
+            f'<link rel="canonical" href="{BASE}/{new}/"><meta name="robots" content="noindex">'
+            f'<meta http-equiv="refresh" content="0; url=/{new}/"></head>'
+            f'<body><p>This page is now <a href="/{new}/">{BASE}/{new}/</a>.</p></body></html>\n', encoding="utf-8")
 
     (out / "404.html").write_text(page("Page not found", "This page does not exist.", "404",
         '<h1>Page not found</h1><p>Try the <a href="/">overview</a> or the <a href="/specification/">specification</a>.</p>'),
