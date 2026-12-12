@@ -2,6 +2,7 @@
 title: Skill-O specification
 version: "0.1"
 status: Draft
+description: The Skill-O specification: where a skill keeps its ontology, the SKILL.md keys that name it, its SHACL shapes, versions, records and validation.
 ---
 
 # Skill-O specification

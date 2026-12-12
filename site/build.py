@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import re
 import shutil
 from pathlib import Path
@@ -75,6 +76,12 @@ def page(title: str, description: str, path: str, body: str) -> str:
     )
     full_title = title if title == "Skill-O" else f"{title} | Skill-O"
     url = f"{BASE}/{path + '/' if path else ''}"
+    # Every page names itself, its language and the site, so a search engine reads them on each page, not only the home page.
+    webpage = json.dumps({"@context": "https://schema.org", "@type": "WebPage", "@id": url + "#page", "url": url, "name": full_title,
+                          "description": description, "inLanguage": "en-GB",
+                          "isPartOf": {"@type": "WebSite", "@id": BASE + "/#website", "name": "Skill-O", "url": BASE + "/"}},
+                         ensure_ascii=False).replace("<", "\\u003c")
+    robots = '<meta name="robots" content="noindex">' if path == "404" else ""
     source = {"specification": "SPECIFICATION.md", "contribute": "CONTRIBUTING.md"}.get(path, f"site/{path or 'index'}.md")
     return f"""<!DOCTYPE html>
 <html lang="en-GB">
@@ -84,17 +91,26 @@ def page(title: str, description: str, path: str, body: str) -> str:
 <title>{html.escape(full_title)}</title>
 <meta name="description" content="{html.escape(description)}">
 <link rel="canonical" href="{url}">
+<link rel="alternate" hreflang="en-GB" href="{url}">
+<link rel="alternate" hreflang="x-default" href="{url}">
+{robots}
 <meta property="og:title" content="{html.escape(full_title)}">
 <meta property="og:description" content="{html.escape(description)}">
 <meta property="og:url" content="{url}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Skill-O">
+<meta property="og:locale" content="en_GB">
 <meta property="og:image" content="{BASE}/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Skill-O: an ontology inside an Agent Skills skill">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{html.escape(full_title)}">
+<meta name="twitter:description" content="{html.escape(description)}">
+<meta name="twitter:image" content="{BASE}/social-preview.png">
 <meta name="keywords" content="{KEYWORDS}">
 {STRUCTURED if not path else ""}
+<script type="application/ld+json">{webpage}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 </head>

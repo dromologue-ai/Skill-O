@@ -1,0 +1,24 @@
+"""What search engines read on skill-ontology.ai: each page's own description, language alternates and a WebPage node."""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_every_page_tells_search_engines_what_it_is(tmp_path):
+    subprocess.run([sys.executable, str(ROOT / "site" / "build.py"), "--out", str(tmp_path)], check=True)
+    pages = sorted(tmp_path.glob("**/index.html"))
+    assert len(pages) == 6
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        url = re.search(r'<link rel="canonical" href="([^"]+)">', text).group(1)
+        description = re.search(r'<meta name="description" content="([^"]*)">', text).group(1)
+        assert 50 <= len(description) <= 160, (page, len(description))
+        assert f'<link rel="alternate" hreflang="en-GB" href="{url}">' in text and 'og:locale" content="en_GB"' in text, page
+        assert '<meta name="twitter:title"' in text and 'noindex' not in text, page
+        nodes = [json.loads(m) for m in re.findall(r'<script type="application/ld\+json">(.*?)</script>', text, re.S)]
+        assert any(n["@type"] == "WebPage" and n["url"] == url and n["inLanguage"] == "en-GB" for n in nodes), page
+    assert 'name="robots" content="noindex"' in (tmp_path / "404.html").read_text(encoding="utf-8")  # a missing page is not indexed
