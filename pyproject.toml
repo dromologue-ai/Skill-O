@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Reference validator for Skill-O, the open format for carrying an ontology inside an Agent Skills skill"
 readme = "README.md"
 license = "Apache-2.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
   "rdflib>=7.1,<8",
   "pyshacl>=0.30,<1",
