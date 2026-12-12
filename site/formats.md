@@ -37,7 +37,7 @@ metadata:
 
 The body of `SKILL.md` should point to the folder, so that an agent knows the terms are there, as in `Write the actions in Turtle, using the terms in [the ontology](ontology/ontology.ttl).` The [specification](/specification/) gives the rules in full.
 
-The Agent Skills specification allows any extra folder and any string under `metadata`, so a Skill-O skill passes the reference validator, `agentskills validate`, and loads unchanged in an app that has never heard of Skill-O. **Agent Skills needs no change.** The [proposal to the Agent Skills community](https://github.com/dromologue-ai/skill-ontology/blob/main/proposals/agent-skills.md) offers Skill-O as an optional convention and asks for nothing in the specification to change.
+The Agent Skills specification allows any extra folder and any string under `metadata`, so a Skill-O skill passes the reference validator, `agentskills validate`, and loads unchanged in an app that has never heard of Skill-O. **Agent Skills needs no change.** The [proposal to the Agent Skills community](https://github.com/dromologue-ai/Skill-O/blob/main/proposals/agent-skills.md) offers Skill-O as an optional convention and asks for nothing in the specification to change.
 
 ## In an AIP procedure
 
@@ -72,9 +72,9 @@ Execute check_records "Check the records against the SHACL shapes in the ontolog
 }
 ```
 
-The script runs `skill-o check` on the records and returns the result as typed state, so the next step, and anyone reading the run, can see whether the records held. The [whole procedure](https://github.com/dromologue-ai/skill-ontology/tree/main/examples/aip/chase-open-actions) is in the examples. It has been checked with the Skill-O validator; it has not yet been run through AIP's own `aip validate`, and AIP's specification does not yet say whether a path under `references/` may name a subfolder, as `references/ontology/ontology.ttl` does.
+The script runs `skill-o check` on the records and returns the result as typed state, so the next step, and anyone reading the run, can see whether the records held. The [whole procedure](https://github.com/dromologue-ai/Skill-O/tree/main/examples/aip/chase-open-actions) is in the examples. It has been checked with the Skill-O validator; it has not yet been run through AIP's own `aip validate`, and AIP's specification does not yet say whether a path under `references/` may name a subfolder, as `references/ontology/ontology.ttl` does.
 
-AIP can carry Skill-O today without any change. Two small additions would make it a first-class part of AIP rather than a convention inside `references/`. A header clause, `Ontology "<iri>" "<version>"`, would let a runtime see which practice a procedure belongs to without parsing Turtle. And `aip export --skill`, which turns a procedure into an Agent Skills skill, could move `references/ontology/` to `ontology/` and write the three metadata keys, so the exported skill is a Skill-O skill too. **AIP would benefit from a small proposal**, drafted in [proposals/aip.md](https://github.com/dromologue-ai/skill-ontology/blob/main/proposals/aip.md); it is a request, and nothing in Skill-O waits on it.
+AIP can carry Skill-O today without any change. Two small additions would make it a first-class part of AIP rather than a convention inside `references/`. A header clause, `Ontology "<iri>" "<version>"`, would let a runtime see which practice a procedure belongs to without parsing Turtle. And `aip export --skill`, which turns a procedure into an Agent Skills skill, could move `references/ontology/` to `ontology/` and write the three metadata keys, so the exported skill is a Skill-O skill too. **AIP would benefit from a small proposal**, drafted in [proposals/aip.md](https://github.com/dromologue-ai/Skill-O/blob/main/proposals/aip.md); it is a request, and nothing in Skill-O waits on it.
 
 ## Validating either
 

@@ -64,13 +64,13 @@ The folder holds data only. Shapes are limited to SHACL Core, with no SPARQL, sc
 Read the [worked example](/worked-example/) and run it: it takes ten minutes and shows a check catching two faults an agent made. Then read the [specification](/specification/), look at the [examples](/examples/), and see how Skill-O sits in [Agent Skills and AIP](/formats/). Check your own skills with the reference validator:
 
 ```bash
-pip install "skill-o @ git+https://github.com/dromologue-ai/skill-ontology"
+pip install "skill-o @ git+https://github.com/dromologue-ai/Skill-O"
 skill-o validate ./my-skills
 skill-o check ./my-skills/record-meeting-actions records.ttl
 ```
 
 ## Open development
 
-Skill-O is an open specification, published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with a reference validator under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). It is developed in the open at [github.com/dromologue-ai/skill-ontology](https://github.com/dromologue-ai/skill-ontology). Suggest an addition or report a problem by [opening an issue](https://github.com/dromologue-ai/skill-ontology/issues/new/choose), or propose a change to the text with a pull request. [How to contribute](/contribute/) explains both.
+Skill-O is an open specification, published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with a reference validator under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). It is developed in the open at [github.com/dromologue-ai/Skill-O](https://github.com/dromologue-ai/Skill-O). Suggest an addition or report a problem by [opening an issue](https://github.com/dromologue-ai/Skill-O/issues/new/choose), or propose a change to the text with a pull request. [How to contribute](/contribute/) explains both.
 
 Skill-O was started by [Dromologue](https://dromologue.ai), whose skills marketplace [Dromopronto](https://dromopronto.ai) publishes and checks skills in this format. Skill-O belongs to no single app, and it is offered to the Agent Skills community as an extension anyone may adopt.

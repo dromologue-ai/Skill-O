@@ -7,15 +7,15 @@ description: Run Skill-O end to end: two skills share an ontology, an agent's re
 
 > Two skills share one ontology. An agent writes records from a meeting, the check catches two faults, the fixed records pass, and a changed ontology is caught before it reaches anyone.
 
-Every command on this page runs on the files in the [repository](https://github.com/dromologue-ai/skill-ontology), and the output shown is what they print. The repository's checks run the same commands on every change, so this page cannot fall out of step with the code without a check failing. The committee, its members and the IRIs under `example.org` are fictional.
+Every command on this page runs on the files in the [repository](https://github.com/dromologue-ai/Skill-O), and the output shown is what they print. The repository's checks run the same commands on every change, so this page cannot fall out of step with the code without a check failing. The committee, its members and the IRIs under `example.org` are fictional.
 
 ## What you need
 
 Python 3.11 or later and Git. Clone the repository and install the reference validator into a virtual environment:
 
 ```bash
-git clone https://github.com/dromologue-ai/skill-ontology.git
-cd skill-ontology
+git clone https://github.com/dromologue-ai/Skill-O.git
+cd Skill-O
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -e .
@@ -23,7 +23,7 @@ pip install -e .
 
 ## 1. Two skills that share records
 
-[`record-meeting-actions`](https://github.com/dromologue-ai/skill-ontology/tree/main/examples/practice/record-meeting-actions) reads a meeting's notes and writes down the actions agreed. [`chase-open-actions`](https://github.com/dromologue-ai/skill-ontology/tree/main/examples/practice/chase-open-actions) reads those records a week later and drafts the reminders. The second skill is only as good as the records the first one writes, so both carry the same ontology, `https://example.org/ns/actions#` version 1.0.0, and both name it in `SKILL.md`:
+[`record-meeting-actions`](https://github.com/dromologue-ai/Skill-O/tree/main/examples/practice/record-meeting-actions) reads a meeting's notes and writes down the actions agreed. [`chase-open-actions`](https://github.com/dromologue-ai/Skill-O/tree/main/examples/practice/chase-open-actions) reads those records a week later and drafts the reminders. The second skill is only as good as the records the first one writes, so both carry the same ontology, `https://example.org/ns/actions#` version 1.0.0, and both name it in `SKILL.md`:
 
 ```yaml
 metadata:
@@ -46,11 +46,11 @@ The validator has found that three of the examples name the same ontology, and i
 
 ## 2. The meeting
 
-[`examples/worked-example/notes.md`](https://github.com/dromologue-ai/skill-ontology/blob/main/examples/worked-example/notes.md) holds the notes of a committee meeting. Tom agreed to get quotes for the leaking water troughs by 17 December, and the notes add that Dev might know a plumber. Esther agreed to book the hall for the seed swap. Someone should write to the council about unused land, but nobody took it on. Sam agreed to cut spare keys.
+[`examples/worked-example/notes.md`](https://github.com/dromologue-ai/Skill-O/blob/main/examples/worked-example/notes.md) holds the notes of a committee meeting. Tom agreed to get quotes for the leaking water troughs by 17 December, and the notes add that Dev might know a plumber. Esther agreed to book the hall for the seed swap. Someone should write to the council about unused land, but nobody took it on. Sam agreed to cut spare keys.
 
 ## 3. The first draft fails the check
 
-Given those notes, an agent following `record-meeting-actions` wrote [`actions-first-draft.ttl`](https://github.com/dromologue-ai/skill-ontology/blob/main/examples/worked-example/actions-first-draft.ttl). It reads well, and it holds two faults that a person skimming it would likely miss. Dev is recorded as a second owner of the troughs action, because the notes mention him beside it. The letter to the council has the status `"unassigned"`, a value the agent made up because the notes gave it nothing to use.
+Given those notes, an agent following `record-meeting-actions` wrote [`actions-first-draft.ttl`](https://github.com/dromologue-ai/Skill-O/blob/main/examples/worked-example/actions-first-draft.ttl). It reads well, and it holds two faults that a person skimming it would likely miss. Dev is recorded as a second owner of the troughs action, because the notes mention him beside it. The letter to the council has the status `"unassigned"`, a value the agent made up because the notes gave it nothing to use.
 
 Check the draft against the shapes the skill carries:
 
@@ -65,7 +65,7 @@ The command exits with status 1. The check needs no network and no model: it is 
 
 ## 4. The fixed records pass
 
-The skill tells the agent to fix what the check reports. Tom alone owns the troughs action. The letter to the council comes out altogether, because the skill says that work nobody accepted is not an action, and that the agent should ask who owns it instead. The result is [`actions.ttl`](https://github.com/dromologue-ai/skill-ontology/blob/main/examples/worked-example/actions.ttl):
+The skill tells the agent to fix what the check reports. Tom alone owns the troughs action. The letter to the council comes out altogether, because the skill says that work nobody accepted is not an action, and that the agent should ask who owns it instead. The result is [`actions.ttl`](https://github.com/dromologue-ai/Skill-O/blob/main/examples/worked-example/actions.ttl):
 
 ```
 $ skill-o check examples/practice/record-meeting-actions examples/worked-example/actions.ttl
@@ -74,7 +74,7 @@ $ skill-o check examples/practice/record-meeting-actions examples/worked-example
 
 ## 5. The second skill reads them
 
-A week later `chase-open-actions` lists what is overdue and drafts a message to each owner. When Sam says the keys are cut, it marks that action `act:done` and keeps its identifier, giving [`actions-a-week-later.ttl`](https://github.com/dromologue-ai/skill-ontology/blob/main/examples/worked-example/actions-a-week-later.ttl). The chasing skill checks against its own copy of the same ontology, and the records still conform:
+A week later `chase-open-actions` lists what is overdue and drafts a message to each owner. When Sam says the keys are cut, it marks that action `act:done` and keeps its identifier, giving [`actions-a-week-later.ttl`](https://github.com/dromologue-ai/Skill-O/blob/main/examples/worked-example/actions-a-week-later.ttl). The chasing skill checks against its own copy of the same ontology, and the records still conform:
 
 ```
 $ skill-o check examples/practice/chase-open-actions examples/worked-example/actions-a-week-later.ttl

@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 DOMAIN = "skill-ontology.ai"
 BASE = f"https://{DOMAIN}"
-REPO = "https://github.com/dromologue-ai/skill-ontology"
+REPO = "https://github.com/dromologue-ai/Skill-O"
 
 KEYWORDS = ("Skill-O, Agent Skills, agent skills ontology, Claude skills, AI agent skills, AIP, "
             "Agent Instruction Protocol, ontology, OWL, SHACL, SKOS, RDF, Turtle, knowledge graph, "
@@ -32,7 +32,7 @@ STRUCTURED = """<script type="application/ld+json">
  "description": "An open standard for carrying an ontology (OWL terms and SHACL shapes in Turtle) inside an Agent Skills skill or an AIP procedure, so that skills can share records and an app can check them.",
  "url": "https://skill-ontology.ai", "license": "https://creativecommons.org/licenses/by/4.0/",
  "keywords": "Agent Skills, Claude skills, AIP, ontology, OWL, SHACL, SKOS, RDF, Turtle, knowledge graph",
- "isBasedOn": "https://agentskills.io", "codeRepository": "https://github.com/dromologue-ai/skill-ontology",
+ "isBasedOn": "https://agentskills.io", "codeRepository": "https://github.com/dromologue-ai/Skill-O",
  "creator": {"@type": "Organization", "name": "Dromologue", "url": "https://dromologue.ai"}}
 </script>"""
 

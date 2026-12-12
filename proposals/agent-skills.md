@@ -28,7 +28,7 @@ metadata:
 
 The extra folder sits alongside `scripts/`, `references/` and `assets/`, and the three keys are string values under `metadata`, so a Skill-O skill passes `skills-ref validate` and loads unchanged in any app that knows nothing about ontologies. An app that does know can read the terms when the task calls for them, check records against the shapes, and recognise that two skills naming the same ontology IRI form a group whose records interoperate. The folder holds data only: SHACL Core, no SPARQL or JavaScript, and nothing fetched from the network.
 
-The draft specification, a reference validator with a test for each rule, and three worked examples (a plain skill, a skill with its own ontology, two skills sharing one) are at https://github.com/dromologue-ai/skill-ontology under CC BY 4.0 and Apache 2.0. Dromopronto (https://dromopronto.ai), a skills marketplace, already publishes and checks skills in this form.
+The draft specification, a reference validator with a test for each rule, and three worked examples (a plain skill, a skill with its own ontology, two skills sharing one) are at https://github.com/dromologue-ai/Skill-O under CC BY 4.0 and Apache 2.0. Dromopronto (https://dromopronto.ai), a skills marketplace, already publishes and checks skills in this form.
 
 We would value the community's view on three questions:
 

@@ -9,14 +9,14 @@ description: How to suggest additions to Skill-O, report problems and propose ch
 
 ## Suggest an addition or report a problem
 
-[Open an issue](https://github.com/dromologue-ai/skill-ontology/issues/new/choose) and pick the form that fits.
+[Open an issue](https://github.com/dromologue-ai/Skill-O/issues/new/choose) and pick the form that fits.
 
 - **Suggest an addition** to the specification: a new rule, a new metadata key, support for another vocabulary or format. Say what you want to do with a skill that Skill-O does not yet allow, and give an example.
 - **Report a problem** with the specification: a rule that is unclear, contradicts itself, or conflicts with the Agent Skills specification.
 - **Report a validator bug**: the validator passes a skill it should refuse, or refuses one it should pass. Attach the smallest skill folder that shows it.
 - **Tell us you have adopted Skill-O** in an app, a tool or a set of skills, so it can be listed.
 
-For an open question that is not yet a proposal, start a [discussion](https://github.com/dromologue-ai/skill-ontology/discussions).
+For an open question that is not yet a proposal, start a [discussion](https://github.com/dromologue-ai/Skill-O/discussions).
 
 ## Propose a change with a pull request
 
@@ -37,7 +37,7 @@ Small fixes to wording, links and examples are welcome as pull requests without 
 
 A maintainer reviews each pull request. A change that adds a requirement is held open for at least fourteen days for comment before it is merged. Skill-O stays a strict extension of the [Agent Skills specification](https://agentskills.io/specification): a proposal that would make a Skill-O skill invalid under Agent Skills is declined.
 
-Released versions of the specification are tagged in the repository and listed in [`CHANGELOG.md`](https://github.com/dromologue-ai/skill-ontology/blob/main/CHANGELOG.md). Until version 1.0, a minor version may change a requirement; after 1.0, only a major version may.
+Released versions of the specification are tagged in the repository and listed in [`CHANGELOG.md`](https://github.com/dromologue-ai/Skill-O/blob/main/CHANGELOG.md). Until version 1.0, a minor version may change a requirement; after 1.0, only a major version may.
 
 ## Writing style
 

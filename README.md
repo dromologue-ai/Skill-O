@@ -1,6 +1,6 @@
 # Skill-O: ontologies for Agent Skills
 
-[![Check](https://github.com/dromologue-ai/skill-ontology/actions/workflows/check.yml/badge.svg)](https://github.com/dromologue-ai/skill-ontology/actions/workflows/check.yml)
+[![Check](https://github.com/dromologue-ai/Skill-O/actions/workflows/check.yml/badge.svg)](https://github.com/dromologue-ai/Skill-O/actions/workflows/check.yml)
 [![Specification: CC BY 4.0](https://img.shields.io/badge/specification-CC%20BY%204.0-1f5f5b)](LICENSE)
 [![Validator: Apache 2.0](https://img.shields.io/badge/validator-Apache%202.0-1f5f5b)](LICENSE-APACHE)
 
@@ -32,8 +32,8 @@ Skills that name the same ontology form a practice and can read each other's rec
 Two example skills share one ontology. An agent's first draft of the records from a meeting breaks two rules, the fixed records pass, and the second skill reads them. With Python 3.11 or later:
 
 ```bash
-git clone https://github.com/dromologue-ai/skill-ontology.git
-cd skill-ontology
+git clone https://github.com/dromologue-ai/Skill-O.git
+cd Skill-O
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e .
 
@@ -65,7 +65,7 @@ and the second, `the records conform.` The [worked example](https://skill-ontolo
 
 ## Contribute
 
-Suggest an addition or report a problem by [opening an issue](https://github.com/dromologue-ai/skill-ontology/issues/new/choose); propose a change with a pull request. [CONTRIBUTING.md](CONTRIBUTING.md) explains how.
+Suggest an addition or report a problem by [opening an issue](https://github.com/dromologue-ai/Skill-O/issues/new/choose); propose a change with a pull request. [CONTRIBUTING.md](CONTRIBUTING.md) explains how.
 
 ## Licence
 

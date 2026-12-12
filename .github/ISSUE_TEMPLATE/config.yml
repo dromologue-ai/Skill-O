@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Ask a question or start a discussion
-    url: https://github.com/dromologue-ai/skill-ontology/discussions
+    url: https://github.com/dromologue-ai/Skill-O/discussions
     about: For open questions that are not yet a proposal.
   - name: Agent Skills specification
     url: https://agentskills.io/specification

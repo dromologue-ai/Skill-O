@@ -28,9 +28,9 @@ dependencies = [
 [project.urls]
 Homepage = "https://skill-ontology.ai"
 Specification = "https://skill-ontology.ai/specification/"
-Source = "https://github.com/dromologue-ai/skill-ontology"
-Issues = "https://github.com/dromologue-ai/skill-ontology/issues"
-Changelog = "https://github.com/dromologue-ai/skill-ontology/blob/main/CHANGELOG.md"
+Source = "https://github.com/dromologue-ai/Skill-O"
+Issues = "https://github.com/dromologue-ai/Skill-O/issues"
+Changelog = "https://github.com/dromologue-ai/Skill-O/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 test = ["pytest>=8"]

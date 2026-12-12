@@ -2,7 +2,7 @@
 
 Reads one JSON object on standard input, whose "state" holds "records" (Turtle text),
 and prints {"conforms": ..., "problems": ...} as JSON. Needs the Skill-O validator:
-pip install "skill-o @ git+https://github.com/dromologue-ai/skill-ontology"
+pip install "skill-o @ git+https://github.com/dromologue-ai/Skill-O"
 """
 
 import json
