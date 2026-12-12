@@ -71,6 +71,6 @@ skill-o check ./my-skills/record-meeting-actions records.ttl
 
 ## Open development
 
-Skill-O is an open specification, published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with a reference validator under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). It is developed in the open at [github.com/dromologue-ai/Skill-O](https://github.com/dromologue-ai/Skill-O). Suggest an addition or report a problem by [opening an issue](https://github.com/dromologue-ai/Skill-O/issues/new/choose), or propose a change to the text with a pull request. [How to contribute](/contribute/) explains both.
+Skill-O is an open standard, published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with a reference validator under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). It is developed in the open at [github.com/dromologue-ai/Skill-O](https://github.com/dromologue-ai/Skill-O). Suggest an addition or report a problem by [opening an issue](https://github.com/dromologue-ai/Skill-O/issues/new/choose), or propose a change to the text with a pull request. [How to contribute](/contribute/) explains both.
 
 Skill-O was started by [Dromologue](https://dromologue.ai), whose skills marketplace [Dromopronto](https://dromopronto.ai) publishes and checks skills in this format. Skill-O belongs to no single app, and it is offered to the Agent Skills community as an extension anyone may adopt.
