@@ -148,7 +148,7 @@ def build(out: Path) -> None:
     # The specification as plain Markdown, for agents and tools.
     _, spec = front_matter((ROOT / "SPECIFICATION.md").read_text(encoding="utf-8"))
     (out / "specification.md").write_text(spec, encoding="utf-8")
-    lines = ["# Skill-O", "", "> An open format for carrying an ontology inside an Agent Skills skill.", ""]
+    lines = ["# Skill-O", "", "> An open standard for carrying an ontology inside an Agent Skills skill.", ""]
     lines += [f"- [{label}]({BASE}/{folder + '/' if folder else ''}): {desc}" for label, folder, desc in index]
     lines += [f"- [Specification as Markdown]({BASE}/specification.md)", f"- [Repository]({REPO})", ""]
     (out / "llms.txt").write_text("\n".join(lines), encoding="utf-8")

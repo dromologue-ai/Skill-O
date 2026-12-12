@@ -1,11 +1,11 @@
 ---
 title: Skill-O
-description: An open format for carrying an ontology inside an Agent Skills skill, so that skills can share records and an app can check them.
+description: An open standard for carrying an ontology inside an Agent Skills skill, so that skills can share records and an app can check them.
 ---
 
 # Skill-O
 
-> An open format for carrying an ontology inside an Agent Skills skill, so that skills can share records and an app can check them.
+> An open standard for carrying an ontology inside an Agent Skills skill, so that skills can share records and an app can check them.
 
 ## What is Skill-O?
 
