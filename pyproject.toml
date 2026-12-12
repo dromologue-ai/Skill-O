@@ -1,15 +1,36 @@
 [project]
 name = "skill-o"
 version = "0.2.0"
-description = "Reference validator for Skill-O, the open format for carrying an ontology inside an Agent Skills skill"
+description = "Reference validator for Skill-O, the open standard for carrying an ontology (OWL, SHACL, SKOS) inside Agent Skills skills and AIP procedures"
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
+authors = [{ name = "Dromologue", email = "transform@dromologue.ai" }]
+keywords = ["skill-o", "agent-skills", "claude-skills", "ai-agents", "aip", "ontology", "owl", "shacl",
+            "skos", "rdf", "turtle", "knowledge-graph", "semantic-web", "linked-data", "validator"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Software Development :: Quality Assurance",
+]
 dependencies = [
   "rdflib>=7.1,<8",
   "pyshacl>=0.30,<1",
   "PyYAML>=6,<7",
 ]
+
+[project.urls]
+Homepage = "https://skill-ontology.ai"
+Specification = "https://skill-ontology.ai/specification/"
+Source = "https://github.com/dromologue-ai/skill-ontology"
+Issues = "https://github.com/dromologue-ai/skill-ontology/issues"
+Changelog = "https://github.com/dromologue-ai/skill-ontology/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 test = ["pytest>=8"]

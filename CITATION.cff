@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use or cite Skill-O, please cite it as below."
+type: software
+title: "Skill-O: an open standard for carrying an ontology inside Agent Skills skills"
+abstract: "Skill-O lets an Agent Skills skill, or an AIP procedure, carry an ontology for its records: OWL terms and SHACL shapes in Turtle, with example records that must pass and fail. Skills that carry the same ontology form a practice and can read each other's records, and any SHACL engine can check them. The repository holds the specification, a reference validator and examples."
+authors:
+  - name: Dromologue
+    website: "https://dromologue.ai"
+version: "0.2.0"
+date-released: "2026-12-12"
+license:
+  - CC-BY-4.0
+  - Apache-2.0
+url: "https://skill-ontology.ai"
+repository-code: "https://github.com/dromologue-ai/skill-ontology"
+keywords:
+  - Skill-O
+  - Agent Skills
+  - Claude skills
+  - AI agents
+  - AIP
+  - ontology
+  - OWL
+  - SHACL
+  - SKOS
+  - RDF
+  - Turtle
+  - knowledge graph
+  - semantic web

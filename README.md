@@ -1,6 +1,10 @@
-# Skill-O
+# Skill-O: ontologies for Agent Skills
 
-An open format for carrying an ontology inside an [Agent Skills](https://agentskills.io) skill, so that skills can share records and an app can check them.
+[![Check](https://github.com/dromologue-ai/skill-ontology/actions/workflows/check.yml/badge.svg)](https://github.com/dromologue-ai/skill-ontology/actions/workflows/check.yml)
+[![Specification: CC BY 4.0](https://img.shields.io/badge/specification-CC%20BY%204.0-1f5f5b)](LICENSE)
+[![Validator: Apache 2.0](https://img.shields.io/badge/validator-Apache%202.0-1f5f5b)](LICENSE-APACHE)
+
+Skill-O is an open standard for carrying an ontology inside an [Agent Skills](https://agentskills.io) skill (the skill format used by Claude and other AI agents) or an [AIP](https://github.com/zach-blumenfeld/aip) procedure, so that skills can share records and an app can check them. The ontology is written in W3C standards: OWL for the terms, SHACL for the rules, SKOS for controlled lists, all in Turtle. This repository holds the specification, a Python reference validator, examples and the site.
 
 Read it at **https://skill-ontology.ai**.
 

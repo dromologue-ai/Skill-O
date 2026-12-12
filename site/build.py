@@ -22,6 +22,20 @@ DOMAIN = "skill-ontology.ai"
 BASE = f"https://{DOMAIN}"
 REPO = "https://github.com/dromologue-ai/skill-ontology"
 
+KEYWORDS = ("Skill-O, Agent Skills, agent skills ontology, Claude skills, AI agent skills, AIP, "
+            "Agent Instruction Protocol, ontology, OWL, SHACL, SKOS, RDF, Turtle, knowledge graph, "
+            "semantic web, linked data, open standard, specification")
+# Search engines read this on the home page: the specification as a creative work, with its licence and code.
+STRUCTURED = """<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "CreativeWork", "name": "Skill-O",
+ "alternateName": "Skill Ontology",
+ "description": "An open standard for carrying an ontology (OWL terms and SHACL shapes in Turtle) inside an Agent Skills skill or an AIP procedure, so that skills can share records and an app can check them.",
+ "url": "https://skill-ontology.ai", "license": "https://creativecommons.org/licenses/by/4.0/",
+ "keywords": "Agent Skills, Claude skills, AIP, ontology, OWL, SHACL, SKOS, RDF, Turtle, knowledge graph",
+ "isBasedOn": "https://agentskills.io", "codeRepository": "https://github.com/dromologue-ai/skill-ontology",
+ "creator": {"@type": "Organization", "name": "Dromologue", "url": "https://dromologue.ai"}}
+</script>"""
+
 # (source, output folder, label in the menu)
 PAGES = [
     (SITE / "index.md", "", "Overview"),
@@ -74,6 +88,13 @@ def page(title: str, description: str, path: str, body: str) -> str:
 <meta property="og:description" content="{html.escape(description)}">
 <meta property="og:url" content="{url}">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Skill-O">
+<meta property="og:image" content="{BASE}/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="keywords" content="{KEYWORDS}">
+{STRUCTURED if not path else ""}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 </head>
@@ -126,7 +147,7 @@ def build(out: Path) -> None:
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n", encoding="utf-8")
     (out / "CNAME").write_text(DOMAIN + "\n", encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
-    for asset in ("style.css", "favicon.svg"):
+    for asset in ("style.css", "favicon.svg", "social-preview.png"):
         shutil.copy(SITE / asset, out / asset)
 
 
