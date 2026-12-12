@@ -117,7 +117,7 @@ def page(title: str, description: str, path: str, body: str) -> str:
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="top">
-  <a class="brand" href="/"><span class="mark" aria-hidden="true">O</span> Skill-O</a>
+  <a class="brand" href="/"><svg class="mark" aria-hidden="true" viewBox="0 0 32 32" width="28" height="28"><rect width="32" height="32" rx="7" fill="#1f5f5b"/><circle cx="16" cy="16" r="8" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="16" cy="16" r="2.2" fill="#fff"/></svg> Skill-O</a>
   <nav aria-label="Site"><ul>{nav}<li><a rel="noopener" href="{REPO}">GitHub</a></li></ul></nav>
 </header>
 <main id="content">
