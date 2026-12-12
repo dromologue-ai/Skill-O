@@ -124,7 +124,7 @@ def page(title: str, description: str, path: str, body: str) -> str:
 {body}
 </main>
 <footer>
-  <p>Skill-O is an open specification for carrying an ontology inside an <a rel="noopener" href="https://agentskills.io">Agent Skills</a> skill.
+  <p>Skill-O is an open standard for carrying an ontology inside an <a rel="noopener" href="https://agentskills.io">Agent Skills</a> skill.
   The specification is published under <a rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, the validator under the <a rel="noopener" href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>.
   <a rel="noopener" href="{REPO}/issues/new/choose">Suggest a change</a> or <a rel="noopener" href="{REPO}/edit/main/{source}">edit this page</a> on GitHub.</p>
 </footer>
@@ -148,7 +148,7 @@ def build(out: Path) -> None:
     # The specification as plain Markdown, for agents and tools.
     _, spec = front_matter((ROOT / "SPECIFICATION.md").read_text(encoding="utf-8"))
     (out / "specification.md").write_text(spec, encoding="utf-8")
-    lines = ["# Skill-O", "", "> An open format for carrying an ontology inside an Agent Skills skill.", ""]
+    lines = ["# Skill-O", "", "> An open standard for carrying an ontology inside an Agent Skills skill.", ""]
     lines += [f"- [{label}]({BASE}/{folder + '/' if folder else ''}): {desc}" for label, folder, desc in index]
     lines += [f"- [Specification as Markdown]({BASE}/specification.md)", f"- [Repository]({REPO})", ""]
     (out / "llms.txt").write_text("\n".join(lines), encoding="utf-8")

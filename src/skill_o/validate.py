@@ -1,4 +1,4 @@
-"""Reference validator for Skill-O, the open format for ontologies in Agent Skills skills.
+"""Reference validator for Skill-O, the open standard for ontologies in Agent Skills skills.
 
 Checks that an Agent Skills skill which carries an ontology does so as the
 specification says, and that skills sharing one ontology carry the same one.
@@ -491,7 +491,7 @@ def check_records(home: Path, records: list[Path]) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="skill-o",
-        description="Check Agent Skills skills against Skill-O, the open format for ontologies in skills.")
+        description="Check Agent Skills skills against Skill-O, the open standard for ontologies in skills.")
     sub = parser.add_subparsers(dest="command", required=True)
     v = sub.add_parser("validate", help="check one or more skills, or every skill under a folder")
     v.add_argument("paths", nargs="+", type=Path)
