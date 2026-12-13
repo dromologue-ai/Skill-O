@@ -22,7 +22,7 @@ A Skill-O skill is an ordinary Agent Skills skill with an `ontology/` folder, ho
 metadata:
   ontology: "https://example.org/ns/actions#"
   ontology-version: "1.0.0"
-  skill-o: "0.1"
+  skill-o: "1.0"
 ```
 
 Skills that name the same ontology form a practice and can read each other's records. An app that knows nothing about Skill-O loads the skill unchanged, since Agent Skills already allows both the folder and the keys. An [AIP](https://github.com/zach-blumenfeld/aip) procedure carries the same folder under `references/ontology/`.

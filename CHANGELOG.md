@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.0, 13 December 2026
+
+Skill-O is released as version 1.0, an open standard. The rules are those of the 0.1 draft, unchanged, so every skill that conforms to 0.1 conforms to 1.0, and the validator accepts `skill-o: "1.0"` and `skill-o: "0.1"`. The examples name 1.0. Reference validator 1.0.0.
+
 
 A new document, STANDARDS.md, sets out the standards Skill-O implements (RDF, Turtle, OWL 2, SHACL Core, SKOS, the open vocabularies it reuses, JSON-LD, Semantic Versioning and IRIs) and treats Agent Skills and AIP as target formats. The site renders it at /standards/, replacing the Agent Skills and AIP page, whose old address redirects. The specification and the README point to it. The worked example can be seen in ProntoView at /viewer/, a read-only page that holds only the example's ontology and records, with a link to download ProntoView.
 

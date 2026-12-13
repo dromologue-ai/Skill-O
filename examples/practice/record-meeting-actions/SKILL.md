@@ -5,7 +5,7 @@ license: CC-BY-4.0
 metadata:
   ontology: "https://example.org/ns/actions#"
   ontology-version: "1.0.0"
-  skill-o: "0.1"
+  skill-o: "1.0"
 ---
 
 # Record meeting actions

@@ -29,7 +29,7 @@ pip install -e .
 metadata:
   ontology: "https://example.org/ns/actions#"
   ontology-version: "1.0.0"
-  skill-o: "0.1"
+  skill-o: "1.0"
 ```
 
 The ontology, in `ontology/ontology.ttl`, defines a meeting, an action, its owner, its due date and its status. Its rules are one SHACL shape, `act:ActionShape`, which says that an action says what is to be done, was agreed in exactly one meeting, has at most one owner and one due date, and is open, done or dropped. Each rule carries the message a person reads when a record breaks it.

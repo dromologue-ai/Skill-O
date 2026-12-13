@@ -1,7 +1,7 @@
 ---
 title: Skill-O specification
-version: "0.1"
-status: Draft
+version: "1.0"
+status: Released
 description: The Skill-O specification: where a skill keeps its ontology, the SKILL.md keys that name it, its SHACL shapes, versions, records and validation.
 ---
 
@@ -9,7 +9,7 @@ description: The Skill-O specification: where a skill keeps its ontology, the SK
 
 > How an Agent Skills skill carries an ontology, so that skills can share records and an app can check them.
 
-Version 0.1, draft of 11 December 2026. Canonical address: https://skill-ontology.ai/specification
+Version 1.0, released 13 December 2026. It makes no change to the rules of version 0.1, the draft of 11 December 2026, so a skill that names `"0.1"` conforms to 1.0. Canonical address: https://skill-ontology.ai/specification
 
 Skill-O extends the [Agent Skills specification](https://agentskills.io/specification). Every skill that conforms to Skill-O is also a valid Agent Skills skill, and an app that knows nothing about ontologies loads it unchanged. It carries the same ontology in an [AIP](https://github.com/zach-blumenfeld/aip) procedure, as [AIP procedures](#aip-procedures) describes. The ontology itself is written in W3C standards, RDF, Turtle, OWL 2, SHACL and SKOS, and [STANDARDS.md](STANDARDS.md) sets out how Skill-O relates to each standard it implements and each format it targets.
 
@@ -58,7 +58,7 @@ description: Keep a log of decisions from a conversation, notes or a document. U
 metadata:
   ontology: "https://example.org/ns/decisions#"
   ontology-version: "1.0.0"
-  skill-o: "0.1"
+  skill-o: "1.0"
 ---
 ```
 
@@ -66,7 +66,7 @@ metadata:
 |---|---|---|
 | `ontology` | Yes, for a skill that uses an ontology | The IRI of the ontology. |
 | `ontology-version` | Yes, with `ontology` | The ontology's version, as a [semantic version](https://semver.org/). |
-| `skill-o` | No | The version of Skill-O the skill follows, `"0.1"`. |
+| `skill-o` | No | The version of Skill-O the skill follows, `"1.0"`. `"0.1"`, the draft with the same rules, is also accepted. |
 
 #### `ontology`
 

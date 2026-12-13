@@ -20,7 +20,7 @@ from rdflib import Graph, URIRef
 from rdflib.compare import isomorphic
 from rdflib.namespace import OWL, RDF, RDFS, SH, SKOS
 
-SPEC_VERSIONS = {"0.1"}
+SPEC_VERSIONS = {"1.0", "0.1"}  # 0.1 is the draft that 1.0 released with the same rules
 BREAKS = URIRef("https://skill-ontology.ai/ns#breaks")
 ONTOLOGY_DIR = "ontology"
 MAIN_FILE = "ontology.ttl"

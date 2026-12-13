@@ -40,7 +40,7 @@ record-meeting-actions/
 metadata:
   ontology: "https://example.org/ns/actions#"
   ontology-version: "1.0.0"
-  skill-o: "0.1"
+  skill-o: "1.0"
 ```
 
 `ontology/ontology.ttl` holds the terms, written in OWL, and the rules, written as SHACL shapes. OWL and SHACL are W3C standards, and Turtle is their plain-text file format, so any RDF tool can read the file and any SHACL engine can apply the rules. Each rule carries a message for the person who reads the result, such as "An action has at most one owner." `imports/` carries any open vocabulary the ontology builds on, such as SKOS or PROV-O, so nothing has to be fetched. `examples/` holds sample records that must pass the rules and records with a planted fault that must fail them, which proves the rules catch what they claim to.

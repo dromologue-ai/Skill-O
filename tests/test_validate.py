@@ -50,7 +50,7 @@ def test_folder_without_metadata_is_refused(tmp_path):
 
 def test_unquoted_version_is_refused(tmp_path):
     root = copy(tmp_path, "log-decisions")
-    edit(root / "log-decisions/SKILL.md", 'skill-o: "0.1"', "skill-o: 0.1")
+    edit(root / "log-decisions/SKILL.md", 'skill-o: "1.0"', "skill-o: 1.0")
     assert "must be a string" in messages(run([root]))
 
 
@@ -78,8 +78,16 @@ def test_version_is_required(tmp_path):
 
 def test_unknown_spec_version_is_refused(tmp_path):
     root = copy(tmp_path, "log-decisions")
-    edit(root / "log-decisions/SKILL.md", 'skill-o: "0.1"', 'skill-o: "9.9"')
+    edit(root / "log-decisions/SKILL.md", 'skill-o: "1.0"', 'skill-o: "9.9"')
     assert "not a version of the Skill-O specification" in messages(run([root]))
+
+
+@pytest.mark.parametrize("version", ["1.0", "0.1"])
+def test_released_and_draft_spec_versions_are_accepted(tmp_path, version):
+    # 1.0 released the 0.1 draft's rules unchanged, so a skill naming either conforms.
+    root = copy(tmp_path, "log-decisions")
+    edit(root / "log-decisions/SKILL.md", 'skill-o: "1.0"', f'skill-o: "{version}"')
+    assert run([root])["errors"] == 0
 
 
 def test_missing_folder_is_a_warning(tmp_path):
