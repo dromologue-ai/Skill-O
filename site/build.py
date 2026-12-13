@@ -47,7 +47,7 @@ PAGES = [
     (ROOT / "CONTRIBUTING.md", "contribute", "Contribute"),
 ]
 # Old address: new address. A page that moves is listed here, so links to the old one still work.
-MOVED = {"formats": "standards"}
+MOVED = {"formats": "standards", "viewer": "worked-example"}
 
 
 def front_matter(text: str) -> tuple[dict, str]:
