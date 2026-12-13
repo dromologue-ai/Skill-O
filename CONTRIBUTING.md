@@ -20,7 +20,7 @@ For an open question that is not yet a proposal, start a [discussion](https://gi
 
 ## Propose a change with a pull request
 
-Fork the repository and make your change on a branch of your fork. Change the text in `SPECIFICATION.md`, and the validator in `src/skill_o/` if the change affects what it checks. Every new or changed rule needs a test in `tests/` that shows the validator passing a skill that follows the rule and refusing one with a planted fault. Then run the checks:
+Fork the repository and make your change on a branch of your fork. Change the text in `SPECIFICATION.md`, and the validator in `src/skill_o/` if the change affects what it checks. Every new or changed rule needs a test in `tests/` that shows the validator passing a skill that follows the rule and refusing one with a planted fault. Code here is developed from [Spec Kit](.specify/README.md) specifications: a change to the validator, the site build or the workflows also changes its feature in `specs/` in the same commit, and its test cites the requirement it holds (`spec 002 V-04`). Regenerate the matrix with `python tools/spec_trace.py trace --write`. Then run the checks:
 
 ```bash
 pip install -e ".[test]" skills-ref

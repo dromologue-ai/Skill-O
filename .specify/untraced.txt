@@ -1,0 +1,4 @@
+# Requirements no test cites, each with its reason (spec 004 SK-03). Format: NNN ID  # reason.
+001 R-05  # a step of the Release workflow (the built wheel installs and validates the examples), not a test
+003 SI-01  # shown by the Check workflow building the site; no test reads that the site holds no copy of the specification
+003 SI-04  # a property of the Pages workflow and the live site

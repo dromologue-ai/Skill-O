@@ -1,0 +1,5 @@
+# Tasks: the site
+
+- [x] T1 Site built from the repository's Markdown and published on GitHub Pages at skill-ontology.ai.
+- [x] T2 Search engine metadata on every page, and redirects for moved pages.
+- [x] T3 Specification written from the site as built, 13 December 2026.

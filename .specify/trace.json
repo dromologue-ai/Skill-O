@@ -1,0 +1,7 @@
+{
+  "specs": "specs",
+  "tests": ["tests/**"],
+  "code": ["src/**", "site/build.py", "site/viewer.sh", "tools/**", ".github/workflows/**", "pyproject.toml"],
+  "code_exclude": ["**/*.md"],
+  "spec_paths": ["specs/**", ".specify/**"]
+}

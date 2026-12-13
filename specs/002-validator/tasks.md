@@ -1,0 +1,5 @@
+# Tasks: the reference validator
+
+- [x] T1 Validator 0.1 and 0.2: `validate` and `check`, the examples and the worked example (before this specification; see `CHANGELOG.md`).
+- [x] T2 Validator 1.0.0 accepts Skill-O 1.0 and 0.1 (V-06).
+- [x] T3 Specification written from the validator as built and traced to the tests; a test added for the size warning (V-25), 13 December 2026.

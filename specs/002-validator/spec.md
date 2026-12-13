@@ -1,0 +1,67 @@
+# Feature specification: the reference validator
+
+Feature 002. Status: implemented; this specification was written on 13 December 2026 from the validator as built (1.0.0).
+
+## Why
+
+[`SPECIFICATION.md`](../../SPECIFICATION.md) is the standard and its one source. The reference validator, `skill-o` in `src/skill_o/`, checks a skill or an AIP procedure against it. This specification states what the validator checks, so each check is traced to the test that shows it passing on the examples and failing on a planted fault, as [CONTRIBUTING.md](../../CONTRIBUTING.md) asks of every rule. It restates no rule of the standard; each requirement names the check.
+
+## Requirements
+
+- **V-01** A skill folder with an `ontology/` folder but no `ontology` metadata key is refused; a plain skill (no key, no folder) needs nothing.
+- **V-02** `ontology` is an absolute `https`, `http` or `urn` IRI.
+- **V-03** `ontology` equals, character for character, the IRI `ontology/ontology.ttl` declares as its `owl:Ontology`.
+- **V-04** `ontology-version` is required, is a quoted string and is a semantic version.
+- **V-05** `ontology-version` equals the ontology's `owl:versionInfo`.
+- **V-06** `skill-o`, when present, names a released or draft version of Skill-O; an unknown one is refused.
+- **V-07** A skill that names an ontology but carries no `ontology/` folder draws a warning.
+- **V-08** `ontology/ontology.ttl` is valid Turtle.
+- **V-09** `ontology/` holds only `.ttl` and `.md` files, in the subfolders `imports/` and `examples/` only.
+- **V-10** No other top-level file in `ontology/` declares an `owl:Ontology`.
+- **V-11** Every `owl:imports` names an ontology a file in the folder declares; nothing is fetched.
+- **V-12** Shapes use SHACL Core only; SPARQL-based constraints are refused.
+- **V-13** Shapes are valid SHACL by the SHACL shapes for SHACL.
+- **V-14** Records in `examples/valid/` conform to the shapes.
+- **V-15** Records in `examples/invalid/` draw at least one result, of any severity.
+- **V-16** An invalid example that names shapes with `so:breaks` breaks those shapes and no other.
+- **V-17** The ontology's own terms carry labels and comments.
+- **V-18** Axioms added to another vocabulary's terms are flagged.
+- **V-19** An ontology with no shapes draws a warning.
+- **V-20** The SKILL.md body points to the ontology, or a warning says it does not.
+- **V-21** Skills naming the same ontology and version carry isomorphic ontologies (a practice); a drifted copy is refused, and a raised version keeps the practice.
+- **V-22** `skill-o validate` fails when it finds no skill, and the library API checks skills held in memory.
+- **V-23** An AIP procedure keeps its ontology under `references/ontology/`, gives its version in the ontology, joins the practice of its ontology, fails when it drifts, and should point to its ontology.
+- **V-24** `skill-o check SKILL RECORDS` reports each result and exits 1 when the records do not conform and 2 when the skill carries no usable ontology.
+- **V-25** An `ontology/` folder over 512 KB draws a warning.
+
+## Acceptance evidence
+
+Each test copies an example from `examples/`, plants one fault and reads the finding.
+
+| Requirement | Tests |
+|---|---|
+| V-01 | `tests/test_validate.py` (test_folder_without_metadata_is_refused, test_a_plain_skill_needs_nothing) |
+| V-02 | `tests/test_validate.py` (test_ontology_must_be_an_iri) |
+| V-03 | `tests/test_validate.py` (test_iri_must_match_the_declared_ontology) |
+| V-04 | `tests/test_validate.py` (test_version_is_required, test_unquoted_version_is_refused, test_version_must_be_semantic) |
+| V-05 | `tests/test_validate.py` (test_version_must_match_version_info) |
+| V-06 | `tests/test_validate.py` (test_unknown_spec_version_is_refused, test_released_and_draft_spec_versions_are_accepted) |
+| V-07 | `tests/test_validate.py` (test_missing_folder_is_a_warning) |
+| V-08 | `tests/test_validate.py` (test_bad_turtle_is_refused) |
+| V-09 | `tests/test_validate.py` (test_scripts_and_other_files_are_refused) |
+| V-10 | `tests/test_validate.py` (test_second_ontology_at_top_level_is_refused) |
+| V-11 | `tests/test_validate.py` (test_imports_must_be_carried) |
+| V-12 | `tests/test_validate.py` (test_sparql_constraints_are_refused) |
+| V-13 | `tests/test_validate.py` (test_malformed_shapes_are_refused) |
+| V-14 | `tests/test_validate.py` (test_a_valid_example_must_conform) |
+| V-15 | `tests/test_validate.py` (test_an_invalid_example_must_be_caught, test_a_fault_caught_only_as_a_warning_still_counts) |
+| V-16 | `tests/test_validate.py` (test_an_invalid_example_must_break_the_shape_it_names) |
+| V-17 | `tests/test_validate.py` (test_terms_need_labels_and_comments) |
+| V-18 | `tests/test_validate.py` (test_changing_another_vocabulary_is_flagged) |
+| V-19 | `tests/test_validate.py` (test_no_shapes_is_a_warning) |
+| V-20 | `tests/test_validate.py` (test_body_should_point_to_the_ontology) |
+| V-21 | `tests/test_validate.py` (test_examples_conform_and_the_practice_is_found, test_a_drifted_copy_is_refused, test_a_raised_version_keeps_the_practice) |
+| V-22 | `tests/test_validate.py` (test_nothing_found_fails, test_skills_held_in_memory_are_checked) |
+| V-23 | `tests/test_validate.py` (test_an_aip_procedure_joins_the_practice_of_its_ontology, test_an_aip_procedure_must_give_its_version_in_the_ontology, test_an_aip_procedure_keeps_the_ontology_under_references, test_an_aip_procedure_that_drifts_from_its_practice_fails, test_an_aip_procedure_should_point_to_its_ontology) |
+| V-24 | `tests/test_validate.py` (test_the_first_draft_fails_with_both_faults, test_the_fixed_records_conform_for_both_skills_and_the_aip_procedure, test_records_cannot_be_checked_against_a_plain_skill) |
+| V-25 | `tests/test_validate.py` (test_an_ontology_folder_over_512_kb_is_a_warning) |

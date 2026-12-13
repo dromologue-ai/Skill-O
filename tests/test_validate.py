@@ -305,3 +305,11 @@ def test_the_fixed_records_conform_for_both_skills_and_the_aip_procedure():
 def test_records_cannot_be_checked_against_a_plain_skill(capsys):
     assert main(["check", str(EXAMPLES / "plain-skill/write-a-thank-you-note"), str(WORKED / "actions.ttl")]) == 2
     assert "NOT CHECKED" in capsys.readouterr().out
+
+
+def test_an_ontology_folder_over_512_kb_is_a_warning(tmp_path):
+    """spec 002 V-25. Written on 13 December 2026, when tracing the specification found the size rule untested."""
+    root = copy(tmp_path, "log-decisions")
+    assert "512" not in messages(run([root]), "warning")
+    (root / "log-decisions/ontology/notes.md").write_text("x" * (512 * 1024 + 1), encoding="utf-8")
+    assert "512" in messages(run([root]), "warning")

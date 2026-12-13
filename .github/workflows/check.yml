@@ -13,6 +13,14 @@ jobs:
         python: ["3.11", "3.13"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Spec 004: each pushed commit that changes code changes its specification and a test, and every requirement is traced.
+      - name: Each pushed commit that changes code changes its specification and a test
+        if: github.event_name == 'push'
+        run: python3 tools/spec_trace.py gate "${{ github.event.before }}" "${{ github.sha }}"
+      - name: Every requirement is cited by a test or listed with its reason, and the matrix is current
+        run: python3 tools/spec_trace.py trace
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}

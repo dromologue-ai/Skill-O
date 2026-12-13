@@ -1,4 +1,4 @@
-"""Spec 001 (publish the validator to PyPI): the Release workflow and version agreement."""
+"""Spec 001 R-01 to R-04, R-06 (publish the validator to PyPI): the Release workflow and version agreement."""
 import re
 import tomllib
 from pathlib import Path
