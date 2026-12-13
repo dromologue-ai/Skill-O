@@ -35,5 +35,3 @@ jobs:
           skill-o check examples/practice/record-meeting-actions examples/worked-example/actions.ttl
           skill-o check examples/practice/chase-open-actions examples/worked-example/actions-a-week-later.ttl
       - run: python site/build.py --out _site
-      - name: The worked example in ProntoView
-        run: sh site/viewer.sh _site/viewer

@@ -1,5 +1,9 @@
 # Changelog
 
+## Site, 13 December 2026
+
+The site no longer builds a hosted viewer page: it is built from this repository alone, and `/viewer/` now sends the reader to the worked example, which says how to open the example in a viewer of their own.
+
 ## 1.0, 13 December 2026
 
 Skill-O is released as version 1.0, an open standard. The rules are those of the 0.1 draft, unchanged, so every skill that conforms to 0.1 conforms to 1.0, and the validator accepts `skill-o: "1.0"` and `skill-o: "0.1"`. The examples name 1.0. Reference validator 1.0.0, published to PyPI as `skill-o` by a new Release workflow that uses PyPI Trusted Publishing, so `pip install skill-o==1.0.0` works and later releases publish from GitHub on every push to `main` that raises the version.

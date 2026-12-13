@@ -102,14 +102,11 @@ PRACTICE: <https://example.org/ns/actions#> major 1: chase-open-actions, record-
 
 Raise the changed skill to 1.1.0, in `metadata.ontology-version` and in `owl:versionInfo`, and the validator passes again. A new status is a minor change, so the two skills still form one practice, and the version numbers now say which of them knows about blocked actions.
 
-## See it in ProntoView
+## See it in a viewer
 
-[Open the worked example in ProntoView](/viewer/) to look at the ontology and the three sets of records as a graph and as tables, without installing anything. The page holds only this example: the meeting actions ontology, the first draft, the fixed records and the records a week later. Choose the first draft and run the check, and ProntoView lists the same two faults that `skill-o check` reported in step 3, with the messages from the shape. The files on the page are read-only; to change them, download ProntoView and open them on your own machine.
-
-[ProntoView](https://dromopronto.ai/prontoview) is an open-source viewer and editor for ontologies, taxonomies and the data mapped onto them, published under the Apache License 2.0. [Download it from its releases page](https://github.com/dromologue-ai/prontoview/releases), then open the same files:
+Any viewer for RDF can show the ontology and the records. [ProntoView](https://dromopronto.ai/prontoview), for example, is an open-source viewer and editor for ontologies, taxonomies and the data mapped onto them, published under the Apache License 2.0. Install it from [its releases page](https://github.com/dromologue-ai/prontoview/releases), then open the first draft against the ontology and run its check, which lists the same two faults that `skill-o check` reported in step 3:
 
 ```bash
-pip install https://github.com/dromologue-ai/prontoview/releases/download/v0.12.0/prontoview-0.12.0-py3-none-any.whl
 prontoview serve examples/practice/record-meeting-actions/ontology/ontology.ttl \
   examples/worked-example/actions-first-draft.ttl \
   --map actions-first-draft.ttl=ontology.ttl
