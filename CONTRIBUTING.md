@@ -37,6 +37,8 @@ Small fixes to wording, links and examples are welcome as pull requests without 
 
 A maintainer reviews each pull request. A change that adds a requirement is held open for at least fourteen days for comment before it is merged. Skill-O stays a strict extension of the [Agent Skills specification](https://agentskills.io/specification): a proposal that would make a Skill-O skill invalid under Agent Skills is declined.
 
+The reference validator is published to PyPI as [`skill-o`](https://pypi.org/project/skill-o/) by the Release workflow, through PyPI Trusted Publishing, so no token is kept anywhere. To release it, raise `version` in `pyproject.toml` and `__version__` in `src/skill_o/__init__.py` together, add a changelog entry and push to `main`; once Check passes, Release publishes any version PyPI does not have yet. See [`specs/001-pypi-release`](specs/001-pypi-release/spec.md).
+
 Released versions of the specification are tagged in the repository and listed in [`CHANGELOG.md`](https://github.com/dromologue-ai/Skill-O/blob/main/CHANGELOG.md). Until version 1.0, a minor version may change a requirement; after 1.0, only a major version may.
 
 ## Writing style

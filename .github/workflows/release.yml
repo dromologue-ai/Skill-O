@@ -1,0 +1,68 @@
+name: Release
+# Publishes the validator to PyPI with Trusted Publishing (OIDC), so no token is stored
+# anywhere. Runs after Check passes on main, and publishes the package version only if
+# PyPI does not have it yet. Can also be started by hand. Spec: specs/001-pypi-release.
+on:
+  workflow_run:
+    workflows: [Check]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  build:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    outputs:
+      publish: ${{ steps.decide.outputs.publish }}
+      version: ${{ steps.decide.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.5"
+      - name: Decide whether this version is new to PyPI
+        id: decide
+        run: |
+          version=$(python3 -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/skill-o/$version/json")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$code" = 200 ]; then echo "publish=false" >> "$GITHUB_OUTPUT"; echo "skill-o $version is already on PyPI"
+          else echo "publish=true" >> "$GITHUB_OUTPUT"; echo "skill-o $version is not on PyPI yet"; fi
+      - run: uv build
+      - name: The built wheel installs and validates the examples
+        run: |
+          uv venv /tmp/try && . /tmp/try/bin/activate
+          uv pip install dist/*.whl
+          test "$(python -c 'import skill_o;print(skill_o.__version__)')" = "${{ steps.decide.outputs.version }}"
+          skill-o validate --strict examples
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+  publish:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/project/skill-o/${{ needs.build.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.5"
+      - run: uv publish --trusted-publishing always dist/*
