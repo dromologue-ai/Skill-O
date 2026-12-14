@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 830" width="960" height="830" role="img" aria-labelledby="title desc" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+<title id="title">How the standards fit together, and what Skill-O adds</title>
+<desc id="desc">Three layers, read from the bottom up. At the bottom are the standards Skill-O implements. RDF 1.1 is the data model, written in Turtle 1.1 for the ontology and in Turtle or JSON-LD 1.1 for records. OWL 2, SKOS and the open vocabularies (Dublin Core terms, PROV-O, FOAF, ORG, OWL-Time and schema.org) give the terms that say what data means; they are themselves RDF. SHACL Core gives the shapes that say what a valid record looks like, and tests records that use those terms. Beside them, IRIs (RFC 3987) name every ontology and record, Semantic Versioning 2.0.0 gives each ontology its version, and RFC 2119 and RFC 8174 give the words MUST, SHOULD and MAY. In the middle, Skill-O implements these standards and changes none of them. It adds an ontology folder (ontology.ttl with the terms and shapes, imports/ with only the outside terms used, examples/ with records that must pass and fail); a practice, which is every skill naming the same ontology IRI and major version, whose skills can read each other's records; and limits and a validator: SHACL Core only, no network, and the skill-o validate and skill-o check commands. At the top are the two target formats that carry the folder. An Agent Skills skill carries it as ontology/ and names it with three metadata keys in SKILL.md; Agent Skills needs no change. An AIP procedure carries it as references/ontology/, named by its owl:Ontology header and owl:versionInfo, and can make the check a step; a small proposal would make this first-class.</desc>
+<style>
+  .ground { fill: #ffffff; }
+  .band { fill: #f5f6f7; stroke: #e3e5e8; }
+  .card { fill: #ffffff; stroke: #c9cdd2; }
+  .sko { fill: #e8f1f0; stroke: #1f5f5b; stroke-width: 2; }
+  .skcard { fill: #ffffff; stroke: #1f5f5b; }
+  .target { fill: #ffffff; stroke: #1f5f5b; stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .h { fill: #1b1d21; font-size: 15px; font-weight: 700; }
+  .hx { fill: #1f5f5b; font-size: 18px; font-weight: 700; }
+  .t { fill: #1b1d21; font-size: 13px; }
+  .m { fill: #5b6069; font-size: 13px; }
+  .lab { fill: #5b6069; font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+  .tag { fill: #1f5f5b; font-size: 13px; font-weight: 700; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12.5px; }
+  .arrow { stroke: #5b6069; stroke-width: 1.5; fill: none; }
+  .arrowk { stroke: #1f5f5b; stroke-width: 2; fill: none; }
+  .head { fill: #5b6069; }
+  .headk { fill: #1f5f5b; }
+  @media (prefers-color-scheme: dark) {
+    .ground { fill: #111315; }
+    .band { fill: #1a1d20; stroke: #2c3035; }
+    .card { fill: #111315; stroke: #3a3f45; }
+    .sko { fill: #132826; stroke: #6cc0b8; }
+    .skcard { fill: #111315; stroke: #6cc0b8; }
+    .target { fill: #111315; stroke: #6cc0b8; }
+    .h, .t { fill: #e8eaed; }
+    .hx, .tag { fill: #6cc0b8; }
+    .m, .lab { fill: #a3a8b0; }
+    .arrow { stroke: #a3a8b0; }
+    .arrowk { stroke: #6cc0b8; }
+    .head { fill: #a3a8b0; }
+    .headk { fill: #6cc0b8; }
+  }
+</style>
+<defs>
+  <marker id="up" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="head" d="M0 0 L10 5 L0 10 z"/></marker>
+  <marker id="upk" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="headk" d="M0 0 L10 5 L0 10 z"/></marker>
+</defs>
+<rect class="ground" width="960" height="830"/>
+
+<!-- Top: the target formats -->
+<text class="lab" x="20" y="26">TARGET FORMATS: WHAT AGENTS ALREADY LOAD</text>
+<rect class="target" x="20" y="38" width="450" height="132" rx="10"/>
+<text class="h" x="38" y="64">Agent Skills skill</text>
+<text class="t" x="38" y="88">The folder sits at <tspan class="mono">ontology/</tspan>, and <tspan class="mono">SKILL.md</tspan> names it</text>
+<text class="t" x="38" y="107">with three metadata keys: <tspan class="mono">ontology</tspan>, <tspan class="mono">ontology-version</tspan>,</text>
+<text class="t" x="38" y="126"><tspan class="mono">skill-o</tspan>. The agent reads the skill as prose.</text>
+<text class="tag" x="38" y="154">Extended. Agent Skills needs no change.</text>
+
+<rect class="target" x="490" y="38" width="450" height="132" rx="10"/>
+<text class="h" x="508" y="64">AIP procedure</text>
+<text class="t" x="508" y="88">The folder sits at <tspan class="mono">references/ontology/</tspan>, named by</text>
+<text class="t" x="508" y="107">its <tspan class="mono">owl:Ontology</tspan> header and <tspan class="mono">owl:versionInfo</tspan>. A step</text>
+<text class="t" x="508" y="126">can run the check every time the procedure runs.</text>
+<text class="tag" x="508" y="154">Bound as it stands. A proposal would make it first-class.</text>
+
+<!-- Skill-O is carried inside both -->
+<line class="arrowk" x1="245" y1="226" x2="245" y2="176" marker-end="url(#upk)"/>
+<line class="arrowk" x1="715" y1="226" x2="715" y2="176" marker-end="url(#upk)"/>
+<text class="m" x="258" y="204">carried inside, the same folder in both</text>
+<text class="m" x="728" y="204">carried inside</text>
+
+<!-- Middle: Skill-O -->
+<rect class="sko" x="20" y="230" width="920" height="200" rx="12"/>
+<text class="hx" x="38" y="258">Skill-O adds</text>
+<text class="m" x="160" y="258">one folder, three keys and a few rules. It defines no new data format.</text>
+
+<rect class="skcard" x="36" y="274" width="286" height="140" rx="8"/>
+<text class="h" x="52" y="298">The ontology folder</text>
+<text class="t" x="52" y="322"><tspan class="mono">ontology.ttl</tspan>: the terms and shapes</text>
+<text class="t" x="52" y="344"><tspan class="mono">imports/</tspan>: only the outside terms</text>
+<text class="t" x="52" y="362">it uses, so no network is needed</text>
+<text class="t" x="52" y="384"><tspan class="mono">examples/</tspan>: records that must pass</text>
+<text class="t" x="52" y="402">and records that must fail</text>
+
+<rect class="skcard" x="337" y="274" width="286" height="140" rx="8"/>
+<text class="h" x="353" y="298">Practices and versions</text>
+<text class="t" x="353" y="322">Skills that name the same ontology</text>
+<text class="t" x="353" y="340">IRI and major version form a practice,</text>
+<text class="t" x="353" y="358">and read each other's records.</text>
+<text class="t" x="353" y="384">A change that can make a valid record</text>
+<text class="t" x="353" y="402">invalid is a new major version.</text>
+
+<rect class="skcard" x="638" y="274" width="286" height="140" rx="8"/>
+<text class="h" x="654" y="298">Limits and a validator</text>
+<text class="t" x="654" y="322">SHACL Core only: no queries or code</text>
+<text class="t" x="654" y="340">run on the person's machine.</text>
+<text class="t" x="654" y="366">The ontology is data, never instruction.</text>
+<text class="t" x="654" y="386"><tspan class="mono">skill-o validate</tspan> and</text>
+<text class="t" x="654" y="403"><tspan class="mono">skill-o check</tspan>, offline</text>
+
+<!-- Skill-O implements the standards below -->
+<line class="arrowk" x1="360" y1="488" x2="360" y2="436" marker-end="url(#upk)"/>
+<line class="arrowk" x1="828" y1="488" x2="828" y2="436" marker-end="url(#upk)"/>
+<text class="m" x="374" y="466">implemented as they stand, none of them changed</text>
+
+<!-- Bottom: the standards Skill-O implements -->
+<text class="lab" x="20" y="482">STANDARDS SKILL-O IMPLEMENTS</text>
+
+<rect class="band" x="20" y="494" width="680" height="84" rx="10"/>
+<text class="lab" x="36" y="514">CHECKING: WHAT A VALID RECORD LOOKS LIKE</text>
+<rect class="card" x="36" y="522" width="648" height="44" rx="6"/>
+<text class="h" x="52" y="549">SHACL Core</text>
+<text class="t" x="148" y="549">Shapes report each record that falls short. SHACL-SHACL checks the shapes.</text>
+
+<line class="arrow" x1="360" y1="606" x2="360" y2="584" marker-end="url(#up)"/>
+<text class="m" x="374" y="600">shapes test records that use these terms</text>
+
+<rect class="band" x="20" y="612" width="680" height="104" rx="10"/>
+<text class="lab" x="36" y="632">MEANING: WHAT THE TERMS ARE</text>
+<rect class="card" x="36" y="640" width="208" height="64" rx="6"/>
+<text class="h" x="50" y="662">OWL 2</text>
+<text class="t" x="50" y="682">Classes, properties, and the</text>
+<text class="t" x="50" y="698">ontology header and version</text>
+<rect class="card" x="256" y="640" width="208" height="64" rx="6"/>
+<text class="h" x="270" y="662">SKOS</text>
+<text class="t" x="270" y="682">Closed lists, and closeMatch</text>
+<text class="t" x="270" y="698">and exactMatch to align terms</text>
+<rect class="card" x="476" y="640" width="208" height="64" rx="6"/>
+<text class="h" x="490" y="662">Open vocabularies</text>
+<text class="t" x="490" y="682">Dublin Core, PROV-O, FOAF,</text>
+<text class="t" x="490" y="698">ORG, OWL-Time, schema.org</text>
+
+<line class="arrow" x1="360" y1="744" x2="360" y2="722" marker-end="url(#up)"/>
+<text class="m" x="374" y="738">every term is itself RDF</text>
+
+<rect class="band" x="20" y="750" width="680" height="70" rx="10"/>
+<text class="lab" x="36" y="770">DATA</text>
+<text class="h" x="80" y="770">RDF 1.1</text>
+<text class="t" x="146" y="770">Every term and record is a set of statements about IRIs.</text>
+<rect class="card" x="36" y="778" width="316" height="32" rx="6"/>
+<text class="t" x="50" y="799"><tspan class="h">Turtle 1.1</tspan>: the ontology and records</text>
+<rect class="card" x="368" y="778" width="316" height="32" rx="6"/>
+<text class="t" x="382" y="799"><tspan class="h">JSON-LD 1.1</tspan>: records, beside Turtle</text>
+
+<!-- Beside: names, versions and rules -->
+<rect class="band" x="716" y="494" width="224" height="326" rx="10"/>
+<text class="lab" x="732" y="514">NAMES, VERSIONS, RULES</text>
+<rect class="card" x="732" y="522" width="192" height="84" rx="6"/>
+<text class="h" x="746" y="544">IRIs, RFC 3987</text>
+<text class="t" x="746" y="564">Name every ontology</text>
+<text class="t" x="746" y="580">and record: https,</text>
+<text class="t" x="746" y="596">http or urn</text>
+<rect class="card" x="732" y="618" width="192" height="84" rx="6"/>
+<text class="h" x="746" y="640">Semantic Versioning</text>
+<text class="t" x="746" y="660">2.0.0, for each</text>
+<text class="t" x="746" y="676">ontology-version and</text>
+<text class="t" x="746" y="692">owl:versionInfo</text>
+<rect class="card" x="732" y="714" width="192" height="96" rx="6"/>
+<text class="h" x="746" y="736">RFC 2119, RFC 8174</text>
+<text class="t" x="746" y="756">MUST, SHOULD and MAY,</text>
+<text class="t" x="746" y="772">which state every rule</text>
+<text class="t" x="746" y="788">in the specification</text>
+</svg>

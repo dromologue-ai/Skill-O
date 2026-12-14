@@ -44,3 +44,8 @@ footer { border-top: 1px solid var(--rule); color: var(--muted); font-size: .9re
 footer p { max-width: 50rem; margin: 0 auto; }
 footer a { color: var(--muted); }
 h1 .headerlink { display: none; }
+figure.diagram { margin: 2rem 0 1rem; width: min(60rem, calc(100vw - 2rem)); position: relative; left: 50%; transform: translateX(-50%); }
+figure.diagram img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 10px; }
+figure.diagram figcaption { color: var(--muted); font-size: .9rem; margin-top: .5rem; text-align: center; }
+details.in-words { margin: 0 0 2rem; padding: .5rem 1rem; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; }
+details.in-words summary { cursor: pointer; font-weight: 600; }

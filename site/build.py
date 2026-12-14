@@ -176,7 +176,8 @@ def build(out: Path) -> None:
     (out / "CNAME").write_text(DOMAIN + "\n", encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
     # google4af2f66bed581da7.html proves to Google Search Console that the site's owner runs it; keep it.
-    for asset in ("style.css", "favicon.svg", "social-preview.png", "google4af2f66bed581da7.html"):
+    # standards.svg is the picture on the Standards page (spec 003 SI-06).
+    for asset in ("style.css", "favicon.svg", "standards.svg", "social-preview.png", "google4af2f66bed581da7.html"):
         shutil.copy(SITE / asset, out / asset)
 
 

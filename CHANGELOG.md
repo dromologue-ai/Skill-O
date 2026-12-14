@@ -1,5 +1,9 @@
 # Changelog
 
+## Site, 14 December 2026
+
+The Standards page opens with a picture of how the standards fit together: RDF, Turtle and JSON-LD for data, OWL 2, SKOS and the open vocabularies for meaning, SHACL Core for checking, and IRIs, Semantic Versioning and RFC 2119 for names, versions and rules; what Skill-O adds on top of them; and the two target formats, Agent Skills and AIP, that carry it. The picture follows the reader's light or dark setting, and the page gives it in words as well. No rule of the specification changes.
+
 ## Site, 13 December 2026
 
 The site no longer builds a hosted viewer page: it is built from this repository alone, and `/viewer/` now sends the reader to the worked example, which says how to open the example in a viewer of their own.

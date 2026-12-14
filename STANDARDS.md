@@ -7,6 +7,18 @@ description: The standards Skill-O implements (RDF, Turtle, OWL 2, SHACL, SKOS a
 
 > Skill-O defines no new data format. It implements W3C and IETF standards for what records mean and how they are checked, and carries them inside the formats agents already load, Agent Skills and AIP, changing none of them.
 
+<figure class="diagram">
+<img src="/standards.svg" width="960" height="830" alt="How the standards fit together, and what Skill-O adds: the standards Skill-O implements at the bottom, Skill-O in the middle, and the two target formats that carry it at the top. The picture is described in words below it.">
+<figcaption>How the standards fit together, read from the bottom up. <a href="/standards.svg">Open the picture full size</a>.</figcaption>
+</figure>
+
+<details class="in-words">
+<summary>The picture in words</summary>
+<p>At the bottom are the standards Skill-O implements. RDF 1.1 is the data model, written in Turtle 1.1 for the ontology and in Turtle or JSON-LD 1.1 for records. OWL 2, SKOS and the open vocabularies (Dublin Core terms, PROV-O, FOAF, ORG, OWL-Time and schema.org) give the terms that say what data means, and each term is itself RDF. SHACL Core gives the shapes that say what a valid record looks like, and tests records that use those terms. Beside them, IRIs (RFC 3987) name every ontology and record, Semantic Versioning 2.0.0 gives each ontology its version, and RFC 2119 and RFC 8174 give the words MUST, SHOULD and MAY.</p>
+<p>In the middle, Skill-O implements those standards as they stand and changes none of them. It adds three things: an ontology folder (<code>ontology.ttl</code> with the terms and shapes, <code>imports/</code> with only the outside terms it uses, <code>examples/</code> with records that must pass and fail); practices, where skills that name the same ontology IRI and major version read each other's records; and limits and a validator (SHACL Core only, no network, and the <code>skill-o validate</code> and <code>skill-o check</code> commands).</p>
+<p>At the top are the two target formats that carry the same folder. An Agent Skills skill carries it as <code>ontology/</code> and names it with three metadata keys in <code>SKILL.md</code>; Agent Skills needs no change. An AIP procedure carries it as <code>references/ontology/</code>, named by its <code>owl:Ontology</code> header and <code>owl:versionInfo</code>, and can make the check a step; a small proposal would make this first-class.</p>
+</details>
+
 Skill-O draws on two kinds of standard. The first kind describes what data means and checks it: RDF, Turtle, OWL 2, SHACL, SKOS and the open vocabularies built on them, with Semantic Versioning and IRIs for names and versions. Skill-O implements these, and they are the substance of every ontology it carries. The second kind packages instructions for an agent. Skill-O treats these as target formats: it places its ontology folder inside them and asks nothing of them. [Agent Skills](https://agentskills.io) and [AIP](https://github.com/zach-blumenfeld/aip), the Agent Instruction Protocol, are the two targets today. Any other format that lets a package carry an extra folder and name it could become a target in the same way, and the ontology inside would not change.
 
 ## Standards Skill-O implements
