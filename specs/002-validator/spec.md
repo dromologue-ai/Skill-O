@@ -33,6 +33,10 @@ Feature 002. Status: implemented; this specification was written on 13 December 
 - **V-23** An AIP procedure keeps its ontology under `references/ontology/`, gives its version in the ontology, joins the practice of its ontology, fails when it drifts, and should point to its ontology.
 - **V-24** `skill-o check SKILL RECORDS` reports each result and exits 1 when the records do not conform and 2 when the skill carries no usable ontology.
 - **V-25** An `ontology/` folder over 512 KB draws a warning.
+- **V-26** `skill-o: "1.1"` is accepted (added in 1.1.0).
+- **V-27** An ontology with no concept scheme of its own and no class placed in a concept draws advice that it carries no taxonomy; advice never fails validation, even with `--strict`, and the summary counts it.
+- **V-28** Each of the ontology's own classes that names no concept with `dcterms:subject` or a sub-property of it, and specialises no class of the ontology's own that does, is named in advice.
+- **V-29** A value a class names with `dcterms:subject`, or a sub-property of it, that is not a declared `skos:Concept` draws a warning.
 
 ## Acceptance evidence
 
@@ -65,3 +69,7 @@ Each test copies an example from `examples/`, plants one fault and reads the fin
 | V-23 | `tests/test_validate.py` (test_an_aip_procedure_joins_the_practice_of_its_ontology, test_an_aip_procedure_must_give_its_version_in_the_ontology, test_an_aip_procedure_keeps_the_ontology_under_references, test_an_aip_procedure_that_drifts_from_its_practice_fails, test_an_aip_procedure_should_point_to_its_ontology) |
 | V-24 | `tests/test_validate.py` (test_the_first_draft_fails_with_both_faults, test_the_fixed_records_conform_for_both_skills_and_the_aip_procedure, test_records_cannot_be_checked_against_a_plain_skill) |
 | V-25 | `tests/test_validate.py` (test_an_ontology_folder_over_512_kb_is_a_warning) |
+| V-26 | `tests/test_validate.py` (test_released_and_draft_spec_versions_are_accepted) |
+| V-27 | `tests/test_validate.py` (test_an_ontology_without_a_taxonomy_draws_advice_that_never_fails, test_a_skill_with_a_taxonomy_draws_no_advice) |
+| V-28 | `tests/test_validate.py` (test_a_class_with_no_place_in_the_taxonomy_is_named, test_a_sub_property_of_subject_places_a_class) |
+| V-29 | `tests/test_validate.py` (test_a_class_placed_in_something_not_a_concept_is_a_warning) |

@@ -82,9 +82,9 @@ def test_unknown_spec_version_is_refused(tmp_path):
     assert "not a version of the Skill-O specification" in messages(run([root]))
 
 
-@pytest.mark.parametrize("version", ["1.0", "0.1"])
+@pytest.mark.parametrize("version", ["1.1", "1.0", "0.1"])
 def test_released_and_draft_spec_versions_are_accepted(tmp_path, version):
-    # 1.0 released the 0.1 draft's rules unchanged, so a skill naming either conforms.
+    # spec 002 V-06, V-26. 1.0 released the 0.1 draft's rules unchanged and 1.1 adds only advice, so a skill naming any conforms.
     root = copy(tmp_path, "log-decisions")
     edit(root / "log-decisions/SKILL.md", 'skill-o: "1.0"', f'skill-o: "{version}"')
     assert run([root])["errors"] == 0
@@ -313,3 +313,67 @@ def test_an_ontology_folder_over_512_kb_is_a_warning(tmp_path):
     assert "512" not in messages(run([root]), "warning")
     (root / "log-decisions/ontology/notes.md").write_text("x" * (512 * 1024 + 1), encoding="utf-8")
     assert "512" in messages(run([root]), "warning")
+
+
+TAXONOMY = """
+dec:Areas a skos:ConceptScheme ; rdfs:label "Areas" ; rdfs:comment "The areas of the work." .
+dec:Governance a skos:Concept ; skos:prefLabel "Governance" ; skos:topConceptOf dec:Areas .
+"""
+PREFIXES = "@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n"
+
+
+def ontology(root: Path) -> Path:
+    return root / "log-decisions/ontology/ontology.ttl"
+
+
+def with_taxonomy(tmp_path: Path, placing: str) -> Path:
+    root = copy(tmp_path, "log-decisions")
+    path = ontology(root)
+    path.write_text(PREFIXES + path.read_text(encoding="utf-8") + TAXONOMY + placing, encoding="utf-8")
+    return root
+
+
+def test_an_ontology_without_a_taxonomy_draws_advice_that_never_fails(tmp_path):
+    """spec 002 V-27. The examples carry no taxonomy: each draws advice, and neither a run nor --strict fails on it."""
+    root = copy(tmp_path, "log-decisions")
+    result = run([root])
+    assert "carries no taxonomy" in messages(result, "advice")
+    assert result["advice"] == 1 and result["errors"] == 0 and result["warnings"] == 0
+    assert main(["validate", "--strict", str(root)]) == 0
+
+
+def test_a_skill_with_a_taxonomy_draws_no_advice(tmp_path):
+    """spec 002 V-27. A concept scheme of the ontology's own, with the class placed in a concept, draws no advice."""
+    root = with_taxonomy(tmp_path, "dec:Decision dcterms:subject dec:Governance .\n")
+    result = run([root])
+    assert result["advice"] == 0 and result["errors"] == 0 and result["warnings"] == 0, result["findings"]
+
+
+def test_a_class_with_no_place_in_the_taxonomy_is_named(tmp_path):
+    """spec 002 V-28. With a scheme but the class unplaced, the class is named; a subclass of a placed class is not."""
+    root = with_taxonomy(tmp_path, """
+dec:Ruling a owl:Class ; rdfs:label "Ruling" ; rdfs:comment "A decision made by a panel." ; rdfs:subClassOf dec:Decision .
+""")
+    advice = messages(run([root]), "advice")
+    assert "2 class(es) fall into no concept" in advice and "dec:Decision" in advice
+    edit(ontology(root), "dec:Ruling a owl:Class", "dec:Decision dcterms:subject dec:Governance .\ndec:Ruling a owl:Class")
+    assert run([root])["advice"] == 0
+
+
+def test_a_sub_property_of_subject_places_a_class(tmp_path):
+    """spec 002 V-28. A skill's own property declared under dcterms:subject places a class as dcterms:subject does."""
+    root = with_taxonomy(tmp_path, """
+dec:area a owl:AnnotationProperty ; rdfs:label "area" ; rdfs:comment "The area a class falls into." ;
+  rdfs:subPropertyOf dcterms:subject .
+dec:Decision dec:area dec:Governance .
+""")
+    result = run([root])
+    assert result["advice"] == 0 and result["errors"] == 0, result["findings"]
+
+
+def test_a_class_placed_in_something_not_a_concept_is_a_warning(tmp_path):
+    """spec 002 V-29. Naming as a class's concept a term that is not a declared skos:Concept is a warning."""
+    root = with_taxonomy(tmp_path, "dec:Decision dcterms:subject dec:Nowhere .\n")
+    result = run([root])
+    assert "not a skos:Concept" in messages(result, "warning") and "dec:Nowhere" in messages(result, "warning")
+    assert result["errors"] == 0

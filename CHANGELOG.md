@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1, 17 December 2026
+
+A new section, Taxonomy, recommends that an ontology carry a SKOS concept scheme of its own that names its areas, and that each class name the concept it falls into with `dcterms:subject`, or a sub-property of it, unless it specialises a class that does. Every rule of 1.0 stands, and every skill that conforms to 1.0 conforms to 1.1; the validator accepts `skill-o: "1.1"`. Reference validator 1.1.0 reports a missing taxonomy, a class with no place in it, and a placed value that is not a declared concept. The first two are advice, a new kind of finding that never fails validation, even with `--strict`; the third is a warning. The run's summary counts the advice.
+
 ## Site, 14 December 2026
 
 The Standards page opens with a picture of how the standards fit together: RDF, Turtle and JSON-LD for data, OWL 2, SKOS and the open vocabularies for meaning, SHACL Core for checking, and IRIs, Semantic Versioning and RFC 2119 for names, versions and rules; what Skill-O adds on top of them; and the two target formats, Agent Skills and AIP, that carry it. The picture follows the reader's light or dark setting, and the page gives it in words as well. No rule of the specification changes.

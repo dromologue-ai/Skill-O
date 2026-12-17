@@ -18,9 +18,9 @@ from pathlib import Path
 import yaml
 from rdflib import Graph, URIRef
 from rdflib.compare import isomorphic
-from rdflib.namespace import OWL, RDF, RDFS, SH, SKOS
+from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, SH, SKOS
 
-SPEC_VERSIONS = {"1.0", "0.1"}  # 0.1 is the draft that 1.0 released with the same rules
+SPEC_VERSIONS = {"1.1", "1.0", "0.1"}  # 0.1 is the draft that 1.0 released with the same rules; 1.1 adds only advice
 BREAKS = URIRef("https://skill-ontology.ai/ns#breaks")
 ONTOLOGY_DIR = "ontology"
 MAIN_FILE = "ontology.ttl"
@@ -49,7 +49,7 @@ NEUTRAL = {RDF.type, RDFS.label, RDFS.comment, RDFS.isDefinedBy, RDFS.seeAlso,
 
 @dataclass
 class Finding:
-    level: str  # "error" or "warning"
+    level: str  # "error", "warning" or "advice"; advice never fails a check, even with --strict
     path: str
     message: str
 
@@ -71,6 +71,9 @@ class Skill:
 
     def warn(self, message: str, where: Path | None = None) -> None:
         self.findings.append(Finding("warning", str(where or self.path), message))
+
+    def advise(self, message: str, where: Path | None = None) -> None:
+        self.findings.append(Finding("advice", str(where or self.path), message))
 
 
 def read_front_matter(text: str) -> tuple[dict | None, str, str | None]:
@@ -281,6 +284,7 @@ def check_folder(skill: Skill, folder: Path) -> None:
 
     check_shacl_core(skill, whole + imported, main)
     check_terms(skill, whole, main)
+    check_taxonomy(skill, whole + imported, main)
     whole += imported
     skill.graph = whole
     check_shapes_and_examples(skill, folder, whole)
@@ -328,6 +332,52 @@ def check_terms(skill: Skill, graph: Graph, where: Path) -> None:
     if changed:
         skill.warn("adds axioms to terms from other namespaces, which changes their meaning for every "
                    f"skill that uses them; specialise them with a term of your own instead: {short(changed)}", where)
+
+
+CLASS_TYPES = (OWL.Class, RDFS.Class)
+
+
+def placing_properties(graph: Graph) -> set[URIRef]:
+    """dcterms:subject and every property the graph declares, directly or in steps, an rdfs:subPropertyOf it."""
+    found, queue = {DCTERMS.subject}, [DCTERMS.subject]
+    while queue:
+        for sub in graph.subjects(RDFS.subPropertyOf, queue.pop()):
+            if isinstance(sub, URIRef) and sub not in found:
+                found.add(sub)
+                queue.append(sub)
+    return found
+
+
+def check_taxonomy(skill: Skill, graph: Graph, where: Path) -> None:
+    """Skill-O 1.1, Taxonomy: the ontology's own classes each fall into a concept of a taxonomy, and what a class names as
+    its concept is a skos:Concept. A class without a place is advice, which never fails a check; naming a concept that is
+    not one is a warning."""
+    own = namespace_of(skill.iri)
+    classes = {c for kind in CLASS_TYPES for c in graph.subjects(RDF.type, kind) if isinstance(c, URIRef) and str(c).startswith(own)}
+    if not classes:
+        return
+    placing = placing_properties(graph)
+    concepts = set(graph.subjects(RDF.type, SKOS.Concept))
+    named = {c: {o for p in placing for o in graph.objects(c, p)} for c in classes}
+    wrong = sorted({o for values in named.values() for o in values if o not in concepts}, key=str)
+    short = lambda terms: ", ".join(sorted(graph.namespace_manager.normalizeUri(t) if isinstance(t, URIRef) else str(t) for t in terms)[:8])
+    if wrong:
+        skill.warn(f"a class names as its concept something that is not a skos:Concept the folder declares: {short(wrong)}", where)
+
+    def placed(c: URIRef, seen: set) -> bool:
+        if named.get(c):
+            return True
+        seen.add(c)
+        return any(s in classes and s not in seen and placed(s, seen) for s in graph.objects(c, RDFS.subClassOf))
+
+    lone = [c for c in classes if not placed(c, set())]
+    schemes = [s for s in graph.subjects(RDF.type, SKOS.ConceptScheme) if str(s).startswith(own)]
+    if not schemes and len(lone) == len(classes):
+        skill.advise("the ontology carries no taxonomy: declare a skos:ConceptScheme of its own whose concepts name the "
+                     "areas of the work, and name each class's concept with dcterms:subject (Skill-O 1.1, Taxonomy)", where)
+    elif lone:
+        skill.advise(f"{len(lone)} class(es) fall into no concept of the taxonomy: {short(lone)}; name each one's concept "
+                     "with dcterms:subject, or a sub-property of it, or make it a subclass of a class that has one", where)
 
 
 def check_shapes_and_examples(skill: Skill, folder: Path, graph: Graph) -> None:
@@ -422,6 +472,7 @@ def run(paths: list[Path]) -> dict:
         "with_ontology": sum(1 for s in skills if s.iri),
         "errors": sum(1 for f in findings if f.level == "error"),
         "warnings": sum(1 for f in findings if f.level == "warning"),
+        "advice": sum(1 for f in findings if f.level == "advice"),
         "findings": [f.as_dict() for f in findings],
         "practices": practices,
     }
@@ -533,7 +584,8 @@ def main(argv: list[str] | None = None) -> int:
         if not result["skills"]:
             print("No skills found (a skill is a folder holding SKILL.md).")
         print(f"{result['skills']} skill(s), {result['with_ontology']} with an ontology: "
-              f"{result['errors']} error(s), {result['warnings']} warning(s).")
+              f"{result['errors']} error(s), {result['warnings']} warning(s)"
+              + (f", {result['advice']} piece(s) of advice." if result.get("advice") else "."))
     failed = result["errors"] or (args.strict and result["warnings"]) or not result["skills"]
     return 1 if failed else 0
 
