@@ -1,6 +1,6 @@
 [project]
 name = "skill-o"
-version = "1.0.0"
+version = "1.1.0"
 description = "Reference validator for Skill-O, the open standard for carrying an ontology (OWL, SHACL, SKOS) inside Agent Skills skills and AIP procedures"
 readme = "README.md"
 license = "Apache-2.0"
