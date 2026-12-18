@@ -29,7 +29,7 @@ def messages(result: dict, level: str = "error") -> str:
 
 def test_examples_conform_and_the_practice_is_found():
     result = run([EXAMPLES])
-    assert result["skills"] == 5 and result["with_ontology"] == 4
+    assert result["skill_count"] == 5 and result["with_ontology"] == 4
     assert result["errors"] == 0 and result["warnings"] == 0, result["findings"]
     assert result["practices"] == [{"ontology": "https://example.org/ns/actions#", "major": "1",
                                     "skills": ["chase-open-actions", "chase-open-actions (AIP)", "record-meeting-actions"],
@@ -82,9 +82,9 @@ def test_unknown_spec_version_is_refused(tmp_path):
     assert "not a version of the Skill-O specification" in messages(run([root]))
 
 
-@pytest.mark.parametrize("version", ["1.1", "1.0", "0.1"])
+@pytest.mark.parametrize("version", ["1.2", "1.1", "1.0", "0.1"])
 def test_released_and_draft_spec_versions_are_accepted(tmp_path, version):
-    # spec 002 V-06, V-26. 1.0 released the 0.1 draft's rules unchanged and 1.1 adds only advice, so a skill naming any conforms.
+    # spec 002 V-06, V-26, V-32. 1.0 released the 0.1 draft's rules unchanged, 1.1 adds only advice and 1.2 only passes what wrongly failed, so a skill naming any conforms.
     root = copy(tmp_path, "log-decisions")
     edit(root / "log-decisions/SKILL.md", 'skill-o: "1.0"', f'skill-o: "{version}"')
     assert run([root])["errors"] == 0
@@ -228,7 +228,7 @@ def test_an_invalid_example_must_break_the_shape_it_names(tmp_path):
     edit(root / "log-decisions/ontology/examples/invalid/no-decider.ttl", "so:breaks dec:DecisionShape", "so:breaks dec:OtherShape")
     found = messages(run([root]))
     assert "says it breaks dec:OtherShape, but that shape reports nothing" in found
-    assert "breaks dec:DecisionShape as well as the shapes it names" in found
+    assert "violates dec:DecisionShape as well as the shapes it names" in found
 
 
 def test_a_fault_caught_only_as_a_warning_still_counts(tmp_path):
@@ -377,3 +377,98 @@ def test_a_class_placed_in_something_not_a_concept_is_a_warning(tmp_path):
     result = run([root])
     assert "not a skos:Concept" in messages(result, "warning") and "dec:Nowhere" in messages(result, "warning")
     assert result["errors"] == 0
+
+
+# Skill-O 1.2: records are checked with the ontology beside them, RDFS only when asked, and so:breaks counts violations.
+
+SCHEME = """
+dec:Status a skos:ConceptScheme ; rdfs:label "Decision status" ; rdfs:comment "Whether a decision stands." .
+dec:standing a skos:Concept ; skos:prefLabel "Standing" ; skos:inScheme dec:Status .
+dec:status a owl:ObjectProperty ; rdfs:label "status" ; rdfs:comment "Whether the decision stands." ;
+  rdfs:domain dec:Decision .
+dec:StatusShape a sh:NodeShape ; sh:targetClass dec:Decision ;
+  sh:property [ sh:path dec:status ; sh:maxCount 1 ;
+    sh:node [ sh:property [ sh:path skos:inScheme ; sh:hasValue dec:Status ] ] ;
+    sh:message "A decision's status is one of the decision statuses." ] .
+"""
+
+
+def with_scheme(tmp_path: Path) -> Path:
+    root = copy(tmp_path, "log-decisions")
+    path = ontology(root)
+    path.write_text(PREFIXES + path.read_text(encoding="utf-8") + SCHEME, encoding="utf-8")
+    edit(root / "log-decisions/ontology/examples/valid/venue.ttl", 'dec:decidedBy :priya ; dec:decidedOn "2026-03-04"',
+         'dec:status dec:standing ; dec:decidedBy :priya ; dec:decidedOn "2026-03-04"')
+    return root
+
+
+def test_a_shape_may_use_a_fact_the_ontology_states(tmp_path, capsys):
+    """spec 002 V-30. A record whose status is a concept the ontology places in a scheme conforms: the ontology is in
+    the data graph beside the records. Planted defect: a status the ontology places in no scheme is refused."""
+    root = with_scheme(tmp_path)
+    result = run([root])
+    assert result["errors"] == 0, result["findings"]
+    records = root / "log-decisions/ontology/examples/valid/venue.ttl"
+    assert main(["check", str(root / "log-decisions"), str(records)]) == 0
+    edit(records, "dec:status dec:standing", "dec:status dec:overturned")
+    assert "a valid example does not conform" in messages(run([root]))
+    assert main(["check", str(root / "log-decisions"), str(records)]) == 1
+    assert "A decision's status is one of the decision statuses." in capsys.readouterr().out
+
+
+UNTYPED = """# Planted fault: two deciders on a decision whose type only its use of dec:decidedBy implies.
+@prefix dec: <https://example.org/ns/decisions#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix : <https://example.org/records/fair/> .
+
+:priya a prov:Person ; rdfs:label "Priya" .
+:tom a prov:Person ; rdfs:label "Tom" .
+:d3 rdfs:label "Close the car park" ; dec:decidedBy :priya , :tom .
+"""
+
+
+def test_an_ontology_may_ask_for_rdfs_entailment(tmp_path):
+    """spec 002 V-31. With no inference, a fault on a record typed only by rdfs:domain is missed; once the ontology
+    states sh:entailment RDFS, the check infers the type and catches it."""
+    root = copy(tmp_path, "log-decisions")
+    (root / "log-decisions/ontology/examples/invalid/untyped.ttl").write_text(UNTYPED, encoding="utf-8")
+    assert "an invalid example conforms" in messages(run([root]))
+    edit(ontology(root), "dec: a owl:Ontology ;", "dec: a owl:Ontology ;\n  sh:entailment <http://www.w3.org/ns/entailment/RDFS> ;")
+    result = run([root])
+    assert result["errors"] == 0, result["findings"]
+
+
+def test_only_rdfs_entailment_is_allowed(tmp_path):
+    """spec 002 V-31. An ontology that asks for any other entailment regime, such as OWL 2 RDF-Based, is refused."""
+    root = copy(tmp_path, "log-decisions")
+    edit(ontology(root), "dec: a owl:Ontology ;",
+         "dec: a owl:Ontology ;\n  sh:entailment <http://www.w3.org/ns/owl-profile/RDF-Based_Semantics> ;")
+    assert "sh:entailment may name only RDFS" in messages(run([root]))
+
+
+def test_a_warning_beside_the_named_fault_is_not_a_second_fault(tmp_path):
+    """spec 002 V-16, V-32. An advisory shape that also reports on an invalid example does not need naming in so:breaks;
+    a second violation still does."""
+    root = copy(tmp_path, "log-decisions")
+    path = ontology(root)
+    path.write_text(path.read_text(encoding="utf-8") + """
+dec:UsualShape a sh:NodeShape ; sh:targetClass dec:Decision ; sh:node dec:DatedShape ; sh:severity sh:Warning ;
+  sh:message "A decision usually says when it was made." .
+dec:DatedShape a sh:NodeShape ; sh:property [ sh:path dec:decidedOn ; sh:minCount 1 ] .
+""", encoding="utf-8")
+    result = run([root])
+    assert result["errors"] == 0, result["findings"]
+    edit(path, "sh:node dec:DatedShape ; sh:severity sh:Warning ;", "sh:node dec:DatedShape ;")
+    found = messages(run([root]))
+    assert "violates dec:UsualShape as well as the shapes it names" in found
+
+
+def test_the_json_summary_counts_skills_as_skill_count(tmp_path, capsys):
+    """spec 002 V-33. The JSON summary gives the number of skills as skill_count, and keeps skills as its older name."""
+    root = copy(tmp_path, "log-decisions")
+    assert main(["validate", "--json", str(root)]) == 0
+    import json
+    out = json.loads(capsys.readouterr().out)
+    assert out["skill_count"] == 1 and out["skills"] == 1
+    assert isinstance(out["findings"], list) and isinstance(out["practices"], list)

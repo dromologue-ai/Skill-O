@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2, 18 December 2026
+
+Three changes make Skill-O easier to use with large ontologies, and each only lets a check pass that wrongly failed, so every skill that conforms to 1.1 conforms to 1.2. Records and examples are checked with the ontology and its imports in the data graph beside them, so a shape may rely on a fact the ontology states, such as the concept scheme a value is in, and an example need not repeat it. Reference validator 1.1.0 left the ontology out of the data graph when no inference was applied, which made such shapes fail. An ontology written on the assumption of RDFS may now say so with SHACL's `sh:entailment`, and is then checked with RDFS inference; no other regime is allowed. And an invalid example that names the shapes it breaks with `so:breaks` is no longer faulted when another shape reports only a warning or information about it. Reference validator 1.2.0 does all three, accepts `skill-o: "1.2"`, gives the number of skills in its JSON summary as `skill_count` (keeping `skills` until 2.0), and the specification now documents that summary.
+
 ## 1.1, 17 December 2026
 
 A new section, Taxonomy, recommends that an ontology carry a SKOS concept scheme of its own that names its areas, and that each class name the concept it falls into with `dcterms:subject`, or a sub-property of it, unless it specialises a class that does. Every rule of 1.0 stands, and every skill that conforms to 1.0 conforms to 1.1; the validator accepts `skill-o: "1.1"`. Reference validator 1.1.0 reports a missing taxonomy, a class with no place in it, and a placed value that is not a declared concept. The first two are advice, a new kind of finding that never fails validation, even with `--strict`; the third is a warning. The run's summary counts the advice.
