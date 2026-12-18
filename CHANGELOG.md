@@ -4,7 +4,7 @@
 
 **In short:** every version now has a GitHub release, made by the Release workflow, and a check fails whenever GitHub, PyPI and the site disagree.
 
-The GitHub releases had stopped at 1.0, made by hand, while the site and PyPI had moved on to 1.2. The Release workflow now creates the GitHub release for each version in this changelog that has none, at the commit that set its version, with its changelog entry as the notes, once PyPI has the package; 1.1 and 1.2 are filled in by the first run. It then waits for the specification, the package, PyPI, the latest GitHub release and the live site to name the same release, and fails if they do not. The same check runs each day. No rule of the specification changes.
+The GitHub releases had stopped at 1.0, made by hand, while the site and PyPI had moved on to 1.2. The Release workflow now creates the GitHub release for each version in this changelog that has none, at the commit that set its version, with its changelog entry as the notes, once PyPI has the package; 1.1 and 1.2 are filled in by the first run. It then waits for the specification, the package, PyPI, the latest GitHub release and the live site to name the same release, and fails if they do not. The same check runs each day. Its first version was skipped whenever there was nothing new to publish, since GitHub skips a job after a skipped one unless told otherwise; it now runs after every release run. No rule of the specification changes.
 
 ## Site, 18 December 2026
 

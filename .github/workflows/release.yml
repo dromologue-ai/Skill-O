@@ -87,6 +87,8 @@ jobs:
   agree:
     # Spec 001 R-08: the specification, the package, PyPI, the latest GitHub release and the live site name the same release.
     needs: github-release
+    # A skipped publish (the version was already on PyPI) would skip this job too without always().
+    if: always() && needs.github-release.result == 'success'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
