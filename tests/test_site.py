@@ -1,5 +1,7 @@
 """What search engines read on skill-ontology.ai: each page's own description, language alternates and a WebPage node."""
 import json
+import shutil
+import tomllib
 import re
 import subprocess
 import sys
@@ -76,3 +78,61 @@ def test_the_standards_picture_has_a_text_equivalent(tmp_path):
     assert "the picture has no title or no full description" in picture_problems(re.sub(r"<desc.*?</desc>", "", svg, flags=re.S), page, standards)
     assert "the page shows the picture without alt text" in picture_problems(svg, re.sub(r' alt="[^"]*"', "", page), standards)
     assert "SHACL is in the tables but not in the picture" in picture_problems(svg.replace("SHACL", "S"), page, standards)
+
+
+def built_copy(tmp_path, change=None):
+    """Build the site from a copy of the repository, after `change` plants a fault in it; return the result and the output."""
+    repo = tmp_path / "repo"
+    repo.mkdir(parents=True)
+    for name in ("site", "SPECIFICATION.md", "STANDARDS.md", "CONTRIBUTING.md", "CHANGELOG.md", "pyproject.toml"):
+        (shutil.copytree if (ROOT / name).is_dir() else shutil.copy)(ROOT / name, repo / name)
+    if change:
+        change(repo)
+    out = tmp_path / "out"
+    run = subprocess.run([sys.executable, str(repo / "site" / "build.py"), "--out", str(out)], capture_output=True, text=True)
+    return run, out
+
+
+def test_the_overview_opens_with_the_current_release(tmp_path):
+    """Spec 003 SI-07: the version, its date and summary, and the validator to install, before anything else on the overview."""
+    spec_version = re.search(r'^version: "([^"]+)"', (ROOT / "SPECIFICATION.md").read_text(encoding="utf-8"), re.M).group(1)
+    validator = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    date = re.search(rf"^## {re.escape(spec_version)}, (.+)$", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M).group(1)
+    run, out = built_copy(tmp_path)
+    assert run.returncode == 0, run.stderr
+    home = (out / "index.html").read_text(encoding="utf-8")
+    panel = home[home.index('<section class="release"'):home.index("</section>")]
+    assert home.index('<section class="release"') < home.index('id="what-is-skill-o"')
+    assert f"Current release: Skill-O {spec_version}</h2>" in panel and f"Released {date}." in panel
+    assert f"pip install skill-o=={validator}" in panel and f"pypi.org/project/skill-o/{validator}/" in panel
+    assert "git+https" not in home and "{{validator}}" not in home
+    for page in out.glob("**/index.html"):
+        if page.parent.name not in MOVED_PAGES:
+            assert f'<a class="version" href="/#release">Version {spec_version}</a>' in page.read_text(encoding="utf-8"), page
+    # Planted fault: the specification names a version the changelog does not date.
+    planted = lambda repo: (repo / "SPECIFICATION.md").write_text(
+        (repo / "SPECIFICATION.md").read_text(encoding="utf-8").replace(f'version: "{spec_version}"', 'version: "9.9"'), encoding="utf-8")
+    run, _ = built_copy(tmp_path / "planted", planted)
+    assert run.returncode != 0 and "no entry for version 9.9" in run.stderr
+
+
+def test_the_overview_summarises_every_release(tmp_path):
+    """Spec 003 SI-08: every changelog entry is listed with its date and summary; an entry with no summary stops the build."""
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    entries = re.findall(r"^## (.+), (\d{1,2} \w+ \d{4})\n\n\*\*In short:\*\* (.+)$", changelog, re.M)
+    assert len(entries) == len(re.findall(r"^## ", changelog, re.M)) >= 8
+    run, out = built_copy(tmp_path)
+    assert run.returncode == 0, run.stderr
+    home = (out / "index.html").read_text(encoding="utf-8")
+    listed = home[home.index('<ul class="releases">'):]
+    listed = listed[:listed.index("</ul>")]
+    assert listed.count("<li>") == len(entries)
+    for name, date, summary in entries:
+        label = "Site update" if name == "Site" else f"Version {name}"
+        words = re.sub(r"`([^`]+)`", r"<code>\1</code>", summary)
+        assert f"<strong>{label}</strong></a>, {date}. {words[0].upper() + words[1:]}</li>" in listed, (name, date)
+    # Planted fault: an entry that does not open with its summary.
+    planted = lambda repo: (repo / "CHANGELOG.md").write_text(
+        changelog.replace("**In short:** the first public draft", "The first public draft"), encoding="utf-8")
+    run, _ = built_copy(tmp_path / "planted", planted)
+    assert run.returncode != 0 and "must open with a line that starts **In short:**" in run.stderr

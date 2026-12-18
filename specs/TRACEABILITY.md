@@ -7,9 +7,9 @@ A requirement no test cites is listed, with its reason, in `.specify/untraced.tx
 |---|---|---|---|
 | [001-pypi-release](001-pypi-release/spec.md) | 6 | 5 | 1 |
 | [002-validator](002-validator/spec.md) | 33 | 33 | 0 |
-| [003-site](003-site/spec.md) | 6 | 4 | 2 |
+| [003-site](003-site/spec.md) | 8 | 6 | 2 |
 | [004-spec-kit](004-spec-kit/spec.md) | 4 | 4 | 0 |
-| **All** | **49** | **46** | **3** |
+| **All** | **51** | **48** | **3** |
 
 ## 001-pypi-release
 
@@ -70,6 +70,8 @@ A requirement no test cites is listed, with its reason, in `.specify/untraced.tx
 | SI-04 | none: a property of the Pages workflow and the live site |
 | SI-05 | `tests/test_site.py` |
 | SI-06 | `tests/test_site.py` |
+| SI-07 | `tests/test_site.py` |
+| SI-08 | `tests/test_site.py` |
 
 ## 004-spec-kit
 
