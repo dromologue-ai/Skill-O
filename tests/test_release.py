@@ -62,3 +62,45 @@ def test_versions_agree():
 
 def test_planted_version_mismatch_is_caught():
     assert not versions_agree('[project]\nversion = "1.0.0"\n', '__version__ = "0.9.9"\n')
+
+
+def releases_tool():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("releases", ROOT / "tools" / "releases.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_every_version_gets_a_github_release():
+    """Spec 001 R-07: Release creates the missing GitHub releases with its own token, after PyPI has the package."""
+    flow = yaml.safe_load(WORKFLOW.read_text())
+    job = flow["jobs"]["github-release"]
+    assert job["permissions"] == {"contents": "write"} and set(job["needs"]) == {"build", "publish"}
+    assert "needs.publish.result == 'success' || needs.publish.result == 'skipped'" in job["if"]
+    steps = job["steps"]
+    assert steps[0]["with"]["fetch-depth"] == 0 and any("tools/releases.py publish" in s.get("run", "") for s in steps)
+    tool = releases_tool()
+    changelog = (ROOT / "CHANGELOG.md").read_text()
+    versions = [v for v, _ in tool.numbered_entries(changelog)]
+    assert versions[0] == re.search(r'^version: "([^"]+)"', (ROOT / "SPECIFICATION.md").read_text(), re.M).group(1)
+    assert "Site" not in versions and not any("draft" in v for v in versions)
+    assert tool.missing(changelog, {"v1.0.0"})[:2] == ["1.1", "1.2"]  # what was missing on 18 December 2026
+    assert tool.missing(changelog, {tool.tag(v) for v in versions}) == []
+    assert tool.tag("1.2") == "v1.2.0" and tool.tag("1.2.1") == "v1.2.1"
+
+
+def test_the_release_check_catches_each_disagreement():
+    """Spec 001 R-08: each planted disagreement is reported, and agreement reports nothing."""
+    tool = releases_tool()
+    assert tool.agreement_faults("1.2", "1.2.0", "1.2.0", "v1.2.0", "1.2") == []
+    assert tool.agreement_faults("1.2", "1.2.0", "1.2.0", "v1.0.0", "1.2") == ["GitHub's latest release is v1.0.0, not v1.2.0"]
+    assert tool.agreement_faults("1.2", "1.2.0", "1.1.0", "v1.2.0", "1.2") == ["PyPI's latest skill-o is 1.1.0, not 1.2.0"]
+    assert tool.agreement_faults("1.2", "1.2.0", "1.2.0", "v1.2.0", "1.1") == ["skill-ontology.ai shows version 1.1, not 1.2"]
+    assert tool.agreement_faults("1.3", "1.2.0", "1.2.0", "v1.2.0", "1.3")[0].startswith("SPECIFICATION.md says 1.3")
+    assert tool.site_version('<a class="version" href="/#release">Version 1.2</a>') == "1.2" and tool.site_version(None) is None
+    flow = yaml.safe_load(WORKFLOW.read_text())
+    assert flow["jobs"]["agree"]["needs"] == "github-release"
+    assert "releases.py agree --wait" in flow["jobs"]["agree"]["steps"][-1]["run"]
+    daily = yaml.safe_load((ROOT / ".github" / "workflows" / "releases-agree.yml").read_text())
+    assert "schedule" in (daily.get("on") or daily.get(True)) and "releases.py agree" in daily["jobs"]["agree"]["steps"][-1]["run"]

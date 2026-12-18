@@ -66,3 +66,31 @@ jobs:
         with:
           version: "0.9.5"
       - run: uv publish --trusted-publishing always dist/*
+  github-release:
+    # Spec 001 R-07: every released version has a GitHub release, made here and never by hand, once PyPI has the package.
+    needs: [build, publish]
+    if: >-
+      always() && needs.build.result == 'success' &&
+      (needs.publish.result == 'success' || needs.publish.result == 'skipped')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+      - name: Create the GitHub release for each version that has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/releases.py publish
+  agree:
+    # Spec 001 R-08: the specification, the package, PyPI, the latest GitHub release and the live site name the same release.
+    needs: github-release
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Every place that names the release agrees
+        run: python3 tools/releases.py agree --wait 600

@@ -1,0 +1,16 @@
+name: Releases agree
+# Spec 001 R-08: each day, and by hand, check that the specification, the package, PyPI,
+# the latest GitHub release and skill-ontology.ai all name the same release.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  agree:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every place that names the release agrees
+        run: python3 tools/releases.py agree

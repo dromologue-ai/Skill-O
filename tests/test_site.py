@@ -128,7 +128,7 @@ def test_the_overview_summarises_every_release(tmp_path):
     listed = listed[:listed.index("</ul>")]
     assert listed.count("<li>") == len(entries)
     for name, date, summary in entries:
-        label = "Site update" if name == "Site" else f"Version {name}"
+        label = f"Version {name}" if name[:1].isdigit() else f"{name} update"
         words = re.sub(r"`([^`]+)`", r"<code>\1</code>", summary)
         assert f"<strong>{label}</strong></a>, {date}. {words[0].upper() + words[1:]}</li>" in listed, (name, date)
     # Planted fault: an entry that does not open with its summary.

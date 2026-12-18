@@ -108,11 +108,16 @@ def release_panel(now: dict) -> str:
 </section>"""
 
 
+def label(name: str) -> str:
+    """How the overview names a changelog entry: "Version 1.2" for a version, "Site update" for a change to the site."""
+    return f"Version {html.escape(name)}" if name[:1].isdigit() else f"{html.escape(name)} update"
+
+
 def release_list(entries: list[dict]) -> str:
     """Every release, newest first, with a summary of its changes."""
     items = "".join(
         f'<li><a rel="noopener" href="{REPO}/blob/main/CHANGELOG.md#{e["anchor"]}"><strong>'
-        f'{"Site update" if e["name"] == "Site" else "Version " + html.escape(e["name"])}</strong></a>, '
+        f'{label(e["name"])}</strong></a>, '
         f'{html.escape(e["date"])}. {inline(e["summary"])}</li>'
         for e in entries)
     return f'<ul class="releases">{items}</ul>'
