@@ -7,6 +7,8 @@ description: An open standard for carrying an ontology inside an Agent Skills sk
 
 > An open standard for carrying an ontology inside an Agent Skills skill, so that skills can share records and an app can check them.
 
+<!-- release -->
+
 ## What is Skill-O?
 
 [Agent Skills](https://agentskills.io) is an open format for the instructions an AI app loads to learn a task. A skill is a folder with a `SKILL.md` file, and any app that supports the format can load it. Skill-O adds one thing to that format: a way for a skill to say what its records mean, in a form a machine can check.
@@ -64,10 +66,16 @@ The folder holds data only. Shapes are limited to SHACL Core, with no SPARQL, sc
 Read the [worked example](/worked-example/) and run it: it takes ten minutes and shows a check catching two faults an agent made. Then read the [specification](/specification/), look at the [examples](/examples/), and see how Skill-O relates to [each standard it uses](/standards/). Check your own skills with the reference validator:
 
 ```bash
-pip install "skill-o @ git+https://github.com/dromologue-ai/Skill-O"
+pip install skill-o=={{validator}}
 skill-o validate ./my-skills
 skill-o check ./my-skills/record-meeting-actions records.ttl
 ```
+
+## Releases
+
+Each version of the specification, and each change to this site, with a summary of what changed. [CHANGELOG.md](CHANGELOG.md) gives every change in full. Within a major version, every skill that conforms to an earlier version conforms to a later one.
+
+<!-- releases -->
 
 ## Open development
 

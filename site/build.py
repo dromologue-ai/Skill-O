@@ -46,6 +46,8 @@ PAGES = [
     (ROOT / "STANDARDS.md", "standards", "Standards"),
     (ROOT / "CONTRIBUTING.md", "contribute", "Contribute"),
 ]
+# Each changelog entry opens with this line, which the overview shows as the entry's summary (spec 003 SI-07, SI-08).
+SUMMARY = "**In short:**"
 # Old address: new address. A page that moves is listed here, so links to the old one still work.
 MOVED = {"formats": "standards", "viewer": "worked-example"}
 
@@ -60,6 +62,62 @@ def front_matter(text: str) -> tuple[dict, str]:
     return meta, text
 
 
+def inline(text: str) -> str:
+    """Markdown for one line of prose, as HTML without its paragraph."""
+    body = markdown.markdown(text)
+    return body.removeprefix("<p>").removesuffix("</p>")
+
+
+def releases() -> list[dict]:
+    """Every entry of CHANGELOG.md, newest first: its version or "Site", date, summary and anchor on GitHub.
+
+    The build fails on an entry with no summary line, so the overview never lists a release without saying what it changed.
+    """
+    entries = []
+    for block in re.split(r"^## ", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), flags=re.M)[1:]:
+        heading, _, rest = block.partition("\n")
+        name, _, date = heading.rpartition(", ")
+        first = rest.strip().split("\n\n", 1)[0]
+        if not name or not first.startswith(SUMMARY):
+            raise SystemExit(f"CHANGELOG.md: the entry '{heading}' must open with a line that starts {SUMMARY}")
+        summary = first.removeprefix(SUMMARY).strip()
+        anchor = re.sub(r"[^a-z0-9 -]", "", heading.lower()).replace(" ", "-")
+        entries.append({"name": name, "date": date, "summary": summary[:1].upper() + summary[1:], "anchor": anchor})
+    return entries
+
+
+def current() -> dict:
+    """The released specification and validator: the version SPECIFICATION.md states, its changelog entry and the package version."""
+    meta, _ = front_matter((ROOT / "SPECIFICATION.md").read_text(encoding="utf-8"))
+    version = meta["version"]
+    entry = next((e for e in releases() if e["name"] == version), None)
+    if entry is None:
+        raise SystemExit(f"CHANGELOG.md has no entry for version {version}, which SPECIFICATION.md states")
+    validator = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
+    return {**entry, "version": version, "validator": validator}
+
+
+def release_panel(now: dict) -> str:
+    """The current release, at the top of the overview."""
+    return f"""<section class="release" id="release" aria-labelledby="release-title">
+<h2 id="release-title">Current release: Skill-O {html.escape(now["version"])}</h2>
+<p class="when">Released {html.escape(now["date"])}. Reference validator {html.escape(now["validator"])} on <a rel="noopener" href="https://pypi.org/project/skill-o/{html.escape(now["validator"])}/">PyPI</a>.</p>
+<p>{inline(now["summary"])}</p>
+<pre><code>pip install skill-o=={html.escape(now["validator"])}</code></pre>
+<p><a href="/specification/">Read the specification</a> · <a href="#releases">What changed in each version</a></p>
+</section>"""
+
+
+def release_list(entries: list[dict]) -> str:
+    """Every release, newest first, with a summary of its changes."""
+    items = "".join(
+        f'<li><a rel="noopener" href="{REPO}/blob/main/CHANGELOG.md#{e["anchor"]}"><strong>'
+        f'{"Site update" if e["name"] == "Site" else "Version " + html.escape(e["name"])}</strong></a>, '
+        f'{html.escape(e["date"])}. {inline(e["summary"])}</li>'
+        for e in entries)
+    return f'<ul class="releases">{items}</ul>'
+
+
 def render(text: str) -> str:
     md = markdown.Markdown(extensions=["tables", "fenced_code", "toc", "sane_lists"],
                            extension_configs={"toc": {"permalink": "#", "permalink_title": "Link to this section"}})
@@ -71,7 +129,7 @@ def render(text: str) -> str:
     return body
 
 
-def page(title: str, description: str, path: str, body: str) -> str:
+def page(title: str, description: str, path: str, body: str, version: str) -> str:
     current = ' aria-current="page"'
     nav = "".join(
         f'<li><a href="/{folder + "/" if folder else ""}"{current if folder == path else ""}>{label}</a></li>'
@@ -121,6 +179,7 @@ def page(title: str, description: str, path: str, body: str) -> str:
 <a class="skip" href="#content">Skip to content</a>
 <header class="top">
   <a class="brand" href="/"><svg class="mark" aria-hidden="true" viewBox="0 0 32 32" width="28" height="28"><rect width="32" height="32" rx="7" fill="#1f5f5b"/><circle cx="16" cy="16" r="8" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="16" cy="16" r="2.2" fill="#fff"/></svg> Skill-O</a>
+  <a class="version" href="/#release">Version {html.escape(version)}</a>
   <nav aria-label="Site"><ul>{nav}<li><a rel="noopener" href="{REPO}">GitHub</a></li></ul></nav>
 </header>
 <main id="content">
@@ -141,11 +200,15 @@ def build(out: Path) -> None:
         shutil.rmtree(out)
     out.mkdir(parents=True)
     index = []
+    now = current()
     for source, folder, label in PAGES:
         meta, text = front_matter(source.read_text(encoding="utf-8"))
+        body = render(text.replace("{{validator}}", now["validator"]))
+        if not folder:
+            body = body.replace("<!-- release -->", release_panel(now)).replace("<!-- releases -->", release_list(releases()))
         target = out / folder / "index.html" if folder else out / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(page(meta.get("title", label), meta.get("description", ""), folder, render(text)), encoding="utf-8")
+        target.write_text(page(meta.get("title", label), meta.get("description", ""), folder, body, now["version"]), encoding="utf-8")
         index.append((label, folder, meta.get("description", "")))
 
     # The specification as plain Markdown, for agents and tools.
@@ -166,7 +229,7 @@ def build(out: Path) -> None:
             f'<body><p>This page is now <a href="/{new}/">{BASE}/{new}/</a>.</p></body></html>\n', encoding="utf-8")
 
     (out / "404.html").write_text(page("Page not found", "This page does not exist.", "404",
-        '<h1>Page not found</h1><p>Try the <a href="/">overview</a> or the <a href="/specification/">specification</a>.</p>'),
+        '<h1>Page not found</h1><p>Try the <a href="/">overview</a> or the <a href="/specification/">specification</a>.</p>', now["version"]),
         encoding="utf-8")
     sitemap = "".join(f"<url><loc>{BASE}/{folder + '/' if folder else ''}</loc></url>" for _, folder, _ in PAGES)
     (out / "sitemap.xml").write_text(
