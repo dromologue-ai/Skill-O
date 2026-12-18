@@ -4,3 +4,4 @@
 - [x] T2 Validator 1.0.0 accepts Skill-O 1.0 and 0.1 (V-06).
 - [x] T3 Specification written from the validator as built and traced to the tests; a test added for the size warning (V-25), 13 December 2026.
 - [x] T4 Validator 1.1.0: Skill-O 1.1 and the taxonomy advice and warning (V-26 to V-29), 17 December 2026.
+- [x] T5 Validator 1.2.0: Skill-O 1.2, records checked with the ontology beside them, RDFS entailment on request, `so:breaks` counting violations only, and `skill_count` in the JSON summary (V-16, V-30 to V-33), 18 December 2026.

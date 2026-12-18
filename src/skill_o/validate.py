@@ -20,7 +20,10 @@ from rdflib import Graph, URIRef
 from rdflib.compare import isomorphic
 from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, SH, SKOS
 
-SPEC_VERSIONS = {"1.1", "1.0", "0.1"}  # 0.1 is the draft that 1.0 released with the same rules; 1.1 adds only advice
+SPEC_VERSIONS = {"1.2", "1.1", "1.0", "0.1"}  # 0.1 is the draft that 1.0 released with the same rules; 1.1 adds only advice;
+# 1.2 only lets checks pass that wrongly failed
+# The one entailment regime an ontology may ask for, with sh:entailment (SHACL 1.0, section 6.1); none is the default.
+RDFS_ENTAILMENT = URIRef("http://www.w3.org/ns/entailment/RDFS")
 BREAKS = URIRef("https://skill-ontology.ai/ns#breaks")
 ONTOLOGY_DIR = "ontology"
 MAIN_FILE = "ontology.ttl"
@@ -380,9 +383,27 @@ def check_taxonomy(skill: Skill, graph: Graph, where: Path) -> None:
                      "with dcterms:subject, or a sub-property of it, or make it a subclass of a class that has one", where)
 
 
+def entailment(graph: Graph) -> str:
+    """The inference a check applies: RDFS when the ontology asks for it with sh:entailment, otherwise none."""
+    return "rdfs" if (None, SH.entailment, RDFS_ENTAILMENT) in graph else "none"
+
+
+def shacl(records: Graph, graph: Graph, allow_warnings: bool):
+    """Check records against the shapes, with the ontology and its imports in the data graph beside them, so that a
+    shape can use a fact the ontology states, such as the concept scheme a value is in."""
+    from pyshacl import validate
+
+    return validate(records + graph, shacl_graph=graph, inference=entailment(graph), allow_warnings=allow_warnings)
+
+
 def check_shapes_and_examples(skill: Skill, folder: Path, graph: Graph) -> None:
     from pyshacl import validate
     from pyshacl.errors import ReportableRuntimeError
+
+    asked = {o for o in graph.objects(None, SH.entailment)} - {RDFS_ENTAILMENT}
+    if asked:
+        skill.error("sh:entailment may name only RDFS (<http://www.w3.org/ns/entailment/RDFS>), not "
+                    + ", ".join(f"<{o}>" for o in sorted(asked)), folder / MAIN_FILE)
 
     shapes = set(graph.subjects(RDF.type, SH.NodeShape)) | set(graph.subjects(RDF.type, SH.PropertyShape))
     if not shapes:
@@ -403,8 +424,7 @@ def check_shapes_and_examples(skill: Skill, folder: Path, graph: Graph) -> None:
             named = {o for o in data.objects(None, BREAKS)}
             data.remove((None, BREAKS, None))
             # A valid record may draw warnings; a planted fault counts as caught by a result at any severity.
-            conforms, report, text = validate(data, shacl_graph=graph, ont_graph=graph, inference="none",
-                                              allow_warnings=should_conform)
+            conforms, report, text = shacl(data, graph, allow_warnings=should_conform)
             if should_conform and not conforms:
                 first = next((line.strip() for line in text.splitlines() if "Message:" in line), "see the SHACL report")
                 skill.error(f"a valid example does not conform to the shapes ({first})", example)
@@ -412,16 +432,21 @@ def check_shapes_and_examples(skill: Skill, folder: Path, graph: Graph) -> None:
                 skill.error("an invalid example conforms to the shapes, so the rule it plants a fault "
                             "against does not catch it", example)
             if not should_conform and not conforms and named:
-                hit = set()
-                for source in report.objects(None, SH.sourceShape):
-                    hit.add(source)
-                    hit.update(graph.subjects(SH.property, source))
+                # A named shape must report at some severity; no other shape may report a violation, since warnings and
+                # information are advice that a rich ontology gives often and a planted fault does not set out to test.
+                hit, violated = set(), set()
+                for result in report.objects(None, SH.result):  # top-level results; sh:detail ones explain them
+                    source = report.value(result, SH.sourceShape)
+                    shapes = {source, *graph.subjects(SH.property, source)}
+                    hit |= shapes
+                    if report.value(result, SH.resultSeverity) == SH.Violation:
+                        violated |= shapes
                 short = lambda terms: ", ".join(sorted(graph.namespace_manager.normalizeUri(t) for t in terms))
                 if named - hit:
                     skill.error(f"an invalid example says it breaks {short(named - hit)}, but that shape reports nothing", example)
-                others = {t for t in hit if isinstance(t, URIRef)} - named
+                others = {t for t in violated if isinstance(t, URIRef)} - named
                 if others:
-                    skill.error(f"an invalid example breaks {short(others)} as well as the shapes it names; "
+                    skill.error(f"an invalid example violates {short(others)} as well as the shapes it names; "
                                 "plant one fault at a time", example)
 
 
@@ -468,7 +493,8 @@ def run(paths: list[Path]) -> dict:
     together, practices = check_together(skills)
     findings = [f for s in skills for f in s.findings] + together
     return {
-        "skills": len(skills),
+        "skill_count": len(skills),
+        "skills": len(skills),  # the older name for skill_count, kept until 2.0
         "with_ontology": sum(1 for s in skills if s.iri),
         "errors": sum(1 for f in findings if f.level == "error"),
         "warnings": sum(1 for f in findings if f.level == "warning"),
@@ -510,8 +536,6 @@ def load_ontology(home: Path) -> tuple[Skill, Graph | None]:
 
 def check_records(home: Path, records: list[Path]) -> dict:
     """Check records against the shapes a skill carries, as an agent or app would after the skill writes them."""
-    from pyshacl import validate
-
     skill, graph = load_ontology(home)
     if graph is None:
         problems = [f["message"] for f in (x.as_dict() for x in skill.findings) if f["level"] == "error"]
@@ -524,7 +548,7 @@ def check_records(home: Path, records: list[Path]) -> dict:
         data.parse(record, format="turtle")
         for prefix, namespace in Graph().parse(record, format="turtle").namespaces():
             data.bind(prefix, namespace, replace=True)
-    conforms, report, _ = validate(data, shacl_graph=graph, ont_graph=graph, inference="none", allow_warnings=True)
+    conforms, report, _ = shacl(data, graph, allow_warnings=True)
     short = data.namespace_manager.normalizeUri
     results = []
     for r in report.subjects(RDF.type, SH.ValidationResult):
@@ -581,12 +605,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{f['level'].upper()}: {f['path']}: {f['message']}")
         for p in result["practices"]:
             print(f"PRACTICE: <{p['ontology']}> major {p['major']}: {', '.join(p['skills'])}")
-        if not result["skills"]:
+        if not result["skill_count"]:
             print("No skills found (a skill is a folder holding SKILL.md).")
-        print(f"{result['skills']} skill(s), {result['with_ontology']} with an ontology: "
+        print(f"{result['skill_count']} skill(s), {result['with_ontology']} with an ontology: "
               f"{result['errors']} error(s), {result['warnings']} warning(s)"
               + (f", {result['advice']} piece(s) of advice." if result.get("advice") else "."))
-    failed = result["errors"] or (args.strict and result["warnings"]) or not result["skills"]
+    failed = result["errors"] or (args.strict and result["warnings"]) or not result["skill_count"]
     return 1 if failed else 0
 
 

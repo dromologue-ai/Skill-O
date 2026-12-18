@@ -44,7 +44,7 @@ OWL 2 supplies the vocabulary for the terms: `owl:Class` for a kind of thing, `o
 
 ### SHACL
 
-OWL describes what a term means; SHACL says what a valid record looks like, and a SHACL engine reports each record that falls short, with a message for a person to read. That is the check that lets one skill rely on the records another wrote, and it needs no network and no model. Skill-O allows SHACL Core only. SHACL-SPARQL, SHACL rules and SHACL JavaScript are left out, because they run queries or code that the person loading a skill has not read. The shapes must themselves pass the SHACL shapes for SHACL, so a malformed shape is caught before it misjudges a record.
+OWL describes what a term means; SHACL says what a valid record looks like, and a SHACL engine reports each record that falls short, with a message for a person to read. That is the check that lets one skill rely on the records another wrote, and it needs no network and no model. Skill-O allows SHACL Core only. SHACL-SPARQL, SHACL rules and SHACL JavaScript are left out, because they run queries or code that the person loading a skill has not read. The shapes must themselves pass the SHACL shapes for SHACL, so a malformed shape is caught before it misjudges a record. Records are checked with the ontology beside them and no inference, unless the ontology asks for RDFS with SHACL's own `sh:entailment`; OWL reasoning is never applied, because engines differ in what it infers.
 
 ### SKOS and the open vocabularies
 
