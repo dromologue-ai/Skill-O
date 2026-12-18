@@ -90,6 +90,12 @@ def test_every_version_gets_a_github_release():
     assert tool.tag("1.2") == "v1.2.0" and tool.tag("1.2.1") == "v1.2.1"
 
 
+def agree_runs_after_a_skipped_publish(job: dict) -> bool:
+    """GitHub skips a job whose ancestor was skipped unless its condition calls always() (spec 001 R-08)."""
+    condition = str(job.get("if", ""))
+    return "always()" in condition and "needs.github-release.result == 'success'" in condition
+
+
 def test_the_release_check_catches_each_disagreement():
     """Spec 001 R-08: each planted disagreement is reported, and agreement reports nothing."""
     tool = releases_tool()
@@ -100,7 +106,10 @@ def test_the_release_check_catches_each_disagreement():
     assert tool.agreement_faults("1.3", "1.2.0", "1.2.0", "v1.2.0", "1.3")[0].startswith("SPECIFICATION.md says 1.3")
     assert tool.site_version('<a class="version" href="/#release">Version 1.2</a>') == "1.2" and tool.site_version(None) is None
     flow = yaml.safe_load(WORKFLOW.read_text())
-    assert flow["jobs"]["agree"]["needs"] == "github-release"
+    agree = flow["jobs"]["agree"]
+    assert agree["needs"] == "github-release" and agree_runs_after_a_skipped_publish(agree)
+    # Planted fault, as first written: with no condition, a skipped publish skipped the check.
+    assert not agree_runs_after_a_skipped_publish({k: v for k, v in agree.items() if k != "if"})
     assert "releases.py agree --wait" in flow["jobs"]["agree"]["steps"][-1]["run"]
     daily = yaml.safe_load((ROOT / ".github" / "workflows" / "releases-agree.yml").read_text())
     assert "schedule" in (daily.get("on") or daily.get(True)) and "releases.py agree" in daily["jobs"]["agree"]["steps"][-1]["run"]
