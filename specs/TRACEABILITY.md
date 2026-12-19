@@ -9,7 +9,8 @@ A requirement no test cites is listed, with its reason, in `.specify/untraced.tx
 | [002-validator](002-validator/spec.md) | 33 | 33 | 0 |
 | [003-site](003-site/spec.md) | 8 | 6 | 2 |
 | [004-spec-kit](004-spec-kit/spec.md) | 4 | 4 | 0 |
-| **All** | **53** | **50** | **3** |
+| [005-checker-skill](005-checker-skill/spec.md) | 6 | 6 | 0 |
+| **All** | **59** | **56** | **3** |
 
 ## 001-pypi-release
 
@@ -83,3 +84,14 @@ A requirement no test cites is listed, with its reason, in `.specify/untraced.tx
 | SK-02 | `tests/test_spec_kit.py` |
 | SK-03 | `tests/test_spec_kit.py` |
 | SK-04 | `tests/test_spec_kit.py` |
+
+## 005-checker-skill
+
+| Requirement | Tests |
+|---|---|
+| CS-01 | `tests/test_checker_skill.py` |
+| CS-02 | `tests/test_checker_skill.py` |
+| CS-03 | `tests/test_checker_skill.py` |
+| CS-04 | `tests/test_checker_skill.py` |
+| CS-05 | `tests/test_checker_skill.py` |
+| CS-06 | `tests/test_checker_skill.py`, `tests/test_site.py` |

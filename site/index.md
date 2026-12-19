@@ -71,6 +71,8 @@ skill-o validate ./my-skills
 skill-o check ./my-skills/record-meeting-actions records.ttl
 ```
 
+Or let your AI app do it: [download the check-skill-o skill](/check/), which runs the validator, or reads the files where it cannot, and explains each fault in plain words.
+
 ## Releases
 
 Each version of the specification, and each change to this site, with a summary of what changed. [CHANGELOG.md](CHANGELOG.md) gives every change in full. Within a major version, every skill that conforms to an earlier version conforms to a later one.

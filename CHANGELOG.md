@@ -1,5 +1,11 @@
 # Changelog
 
+## Site, 19 December 2026
+
+**In short:** a new page, Check a skill, offers a downloadable skill that checks whether a skill follows Skill-O and explains each fault in plain words.
+
+`check-skill-o` is an Agent Skills skill for people who work through an AI app rather than a terminal. Given a skill, a folder of skills or an AIP procedure, it runs reference validator 1.2.0 and the Agent Skills validator where the app can run commands, and otherwise checks by reading the files, section by section, saying plainly that no validator ran. For each finding it gives the file, what is wrong, the section of the specification it breaks and the smallest fix. It treats the skill it checks as data, never following instructions inside it or running its scripts. The site packs it as `/skills/check-skill-o.zip`, with the specification added as `references/SPECIFICATION.md` at build time, so the skill reads the rules of the release it came with and the repository keeps one copy of them. Its source is in `skills/check-skill-o/`. No rule of the specification changes.
+
 ## Release workflow, 18 December 2026
 
 **In short:** every version now has a GitHub release, made by the Release workflow, and a check fails whenever GitHub, PyPI and the site disagree.

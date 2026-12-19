@@ -27,6 +27,8 @@ jobs:
       - run: pip install -e ".[test]" skills-ref==0.1.1 markdown==3.7
       - run: pytest -q
       - run: skill-o validate --strict examples
+      # Spec 005 CS-01: the check-skill-o skill is a plain skill under Skill-O.
+      - run: skill-o validate --strict skills
       - name: Every example is a valid Agent Skills skill
         run: for f in examples/*/*/SKILL.md; do agentskills validate "$(dirname "$f")"; done
       - name: The worked example runs as the page says
@@ -35,3 +37,9 @@ jobs:
           skill-o check examples/practice/record-meeting-actions examples/worked-example/actions.ttl
           skill-o check examples/practice/chase-open-actions examples/worked-example/actions-a-week-later.ttl
       - run: python site/build.py --out _site
+      - name: Each skill the site offers for download is a valid Agent Skills skill, as packed (spec 005 CS-01)
+        run: |
+          for z in _site/skills/*.zip; do
+            d="$(mktemp -d)"; unzip -q "$z" -d "$d"
+            agentskills validate "$d/$(basename "$z" .zip)"
+          done

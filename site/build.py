@@ -13,6 +13,7 @@ import html
 import json
 import re
 import shutil
+import zipfile
 from pathlib import Path
 
 import markdown
@@ -43,9 +44,14 @@ PAGES = [
     (ROOT / "SPECIFICATION.md", "specification", "Specification"),
     (SITE / "worked-example.md", "worked-example", "Worked example"),
     (SITE / "examples.md", "examples", "Examples"),
+    (SITE / "check.md", "check", "Check a skill"),
     (ROOT / "STANDARDS.md", "standards", "Standards"),
     (ROOT / "CONTRIBUTING.md", "contribute", "Contribute"),
 ]
+# Skills a reader can download, each packed as /skills/NAME.zip with the specification beside it (spec 005 CS-02).
+SKILLS = ROOT / "skills"
+# A fixed date for every file in a zip, so the same sources always give the same bytes (spec 005 CS-03).
+ZIP_DATE = (1980, 1, 1, 0, 0, 0)
 # Each changelog entry opens with this line, which the overview shows as the entry's summary (spec 003 SI-07, SI-08).
 SUMMARY = "**In short:**"
 # Old address: new address. A page that moves is listed here, so links to the old one still work.
@@ -200,6 +206,24 @@ def page(title: str, description: str, path: str, body: str, version: str) -> st
 """
 
 
+def pack_skill(folder: Path, target: Path) -> None:
+    """Zip one skill as its own folder, with SPECIFICATION.md added as references/SPECIFICATION.md.
+
+    The skill in the repository holds no copy of the specification; the copy is taken at build time,
+    so the download always carries the specification the site shows (spec 005 CS-02).
+    """
+    files = {f"{folder.name}/{p.relative_to(folder).as_posix()}": p.read_bytes()
+             for p in folder.rglob("*") if p.is_file()}
+    files[f"{folder.name}/references/SPECIFICATION.md"] = (ROOT / "SPECIFICATION.md").read_bytes()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
+        for name in sorted(files):
+            info = zipfile.ZipInfo(name, ZIP_DATE)
+            info.external_attr = 0o644 << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, files[name])
+
+
 def build(out: Path) -> None:
     if out.exists():
         shutil.rmtree(out)
@@ -232,6 +256,9 @@ def build(out: Path) -> None:
             f'<link rel="canonical" href="{BASE}/{new}/"><meta name="robots" content="noindex">'
             f'<meta http-equiv="refresh" content="0; url=/{new}/"></head>'
             f'<body><p>This page is now <a href="/{new}/">{BASE}/{new}/</a>.</p></body></html>\n', encoding="utf-8")
+
+    for folder in sorted(p for p in SKILLS.iterdir() if (p / "SKILL.md").is_file()):
+        pack_skill(folder, out / "skills" / f"{folder.name}.zip")
 
     (out / "404.html").write_text(page("Page not found", "This page does not exist.", "404",
         '<h1>Page not found</h1><p>Try the <a href="/">overview</a> or the <a href="/specification/">specification</a>.</p>', now["version"]),
