@@ -1,6 +1,6 @@
 ---
 title: Skill-O specification
-version: "1.2"
+version: "1.3"
 status: Released
 description: The Skill-O specification: where a skill keeps its ontology, the SKILL.md keys that name it, its SHACL shapes, versions, records and validation.
 ---
@@ -9,7 +9,7 @@ description: The Skill-O specification: where a skill keeps its ontology, the SK
 
 > How an Agent Skills skill carries an ontology, so that skills can share records and an app can check them.
 
-Version 1.2, released 18 December 2026. It says that records are checked with the ontology beside them, lets an ontology ask for RDFS entailment (see [Entailment](#entailment)), and counts only violations when an invalid example names the shapes it breaks. Each change makes a check pass where it wrongly failed, so every skill that conforms to 1.1 conforms to 1.2. Version 1.1, released 17 December 2026, added the recommendations in [Taxonomy](#taxonomy) and changed no requirement of version 1.0, released 13 December 2026, so every skill that conforms to 1.0 conforms to 1.1. Version 1.0 made no change to the rules of version 0.1, the draft of 11 December 2026, so a skill that names `"0.1"` conforms too. Canonical address: https://skill-ontology.ai/specification
+Version 1.3, released 19 December 2026, lets the ontology folder hold as many extensions as a skill needs beside `ontology.ttl`, each an ontology of its own that builds on the skill's (see [Extensions](#extensions)). It only allows what 1.2 refused, so every skill that conforms to 1.2 conforms to 1.3. Version 1.2, released 18 December 2026, says that records are checked with the ontology beside them, lets an ontology ask for RDFS entailment (see [Entailment](#entailment)), and counts only violations when an invalid example names the shapes it breaks. Each change makes a check pass where it wrongly failed, so every skill that conforms to 1.1 conforms to 1.2. Version 1.1, released 17 December 2026, added the recommendations in [Taxonomy](#taxonomy) and changed no requirement of version 1.0, released 13 December 2026, so every skill that conforms to 1.0 conforms to 1.1. Version 1.0 made no change to the rules of version 0.1, the draft of 11 December 2026, so a skill that names `"0.1"` conforms too. Canonical address: https://skill-ontology.ai/specification
 
 Skill-O extends the [Agent Skills specification](https://agentskills.io/specification). Every skill that conforms to Skill-O is also a valid Agent Skills skill, and an app that knows nothing about ontologies loads it unchanged. It carries the same ontology in an [AIP](https://github.com/zach-blumenfeld/aip) procedure, as [AIP procedures](#aip-procedures) describes. The ontology itself is written in W3C standards, RDF, Turtle, OWL 2, SHACL and SKOS, and [STANDARDS.md](STANDARDS.md) sets out how Skill-O relates to each standard it implements and each format it targets.
 
@@ -35,6 +35,7 @@ log-decisions/
 └── ontology/
     ├── ontology.ttl         # Required: the ontology and its shapes
     ├── shapes.ttl           # Optional: shapes kept apart from the terms
+    ├── extension.ttl        # Optional: an extension, an ontology of its own that builds on this one
     ├── README.md            # Optional: notes for people
     ├── imports/             # Optional: ontologies this one imports
     │   └── skos.ttl
@@ -66,7 +67,7 @@ metadata:
 |---|---|---|
 | `ontology` | Yes, for a skill that uses an ontology | The IRI of the ontology. |
 | `ontology-version` | Yes, with `ontology` | The ontology's version, as a [semantic version](https://semver.org/). |
-| `skill-o` | No | The version of Skill-O the skill follows, `"1.2"`, `"1.1"` or `"1.0"`. `"0.1"`, the draft with the rules of 1.0, is also accepted. |
+| `skill-o` | No | The version of Skill-O the skill follows, `"1.3"`, `"1.2"`, `"1.1"` or `"1.0"`. `"0.1"`, the draft with the rules of 1.0, is also accepted. |
 
 #### `ontology`
 
@@ -117,14 +118,37 @@ dec:Decision a owl:Class ;
 
 ### Other files at the top of `ontology/`
 
-Any other `.ttl` file directly in `ontology/`, such as `shapes.ttl`, is part of the same ontology. Such a file MUST NOT declare an `owl:Ontology` of its own.
+Any other `.ttl` file directly in `ontology/` that declares no `owl:Ontology`, such as `shapes.ttl`, is part of the skill's ontology. A file that declares one holds an extension.
+
+### Extensions
+
+An **extension** is an ontology of its own, kept at the top of `ontology/` beside `ontology.ttl`, that builds on the skill's ontology: it adds terms and shapes for one skill, or one organisation, without changing the ontology that other skills share. The folder MAY hold as many extensions as the skill needs, one to a file, such as `extension.ttl` and `escalations.ttl`.
+
+- Each file MUST declare at most one `owl:Ontology`, the extension.
+- An extension's IRI MUST differ from the skill's `ontology` and from every other ontology the folder declares.
+- An extension MUST carry exactly one `owl:versionInfo`, a semantic version, versioned as [Versioning](#versioning) says. Its version is its own; it need not equal the skill's `ontology-version`.
+- An extension SHOULD `owl:imports` the skill's ontology, by its IRI or its `owl:versionIRI`. An ontology the skill takes from elsewhere belongs in `imports/`, not at the top.
+- An extension SHOULD define terms of its own, in its own namespace, that specialise the ontology's terms, rather than add axioms to the ontology's terms, since the other skills that share the ontology do not carry the extension. Its terms are held to the same recommendations as the ontology's own.
+- An extension's shapes apply to records as the ontology's do. The data graph and the shapes graph of every check are the whole folder: the ontology, its other files, its extensions and its imports.
+
+```turtle
+fu: a owl:Ontology ;
+  rdfs:label "Follow-ups" ;
+  owl:versionInfo "1.0.0" ;
+  owl:imports <https://example.org/ns/actions#> .
+
+fu:FollowUp a owl:Class ;
+  rdfs:label "Follow-up" ;
+  rdfs:comment "An action that chases an earlier one." ;
+  rdfs:subClassOf act:Action .
+```
 
 ### `ontology/imports/`
 
 Holds the ontologies that the skill's ontology imports with `owl:imports`.
 
 - Each file MUST declare the `owl:Ontology` it holds.
-- Every `owl:imports` in the folder MUST name an ontology, by its IRI or its `owl:versionIRI`, that a file in the folder declares. A skill carries what it imports, and an app MUST NOT need the network to read it.
+- Every `owl:imports` in the folder MUST name an ontology, by its IRI or its `owl:versionIRI`, that a file in the folder declares, in `imports/` or at the top. A skill carries what it imports, and an app MUST NOT need the network to read it.
 
 ### `ontology/examples/`
 
@@ -190,7 +214,8 @@ An ontology without a taxonomy still conforms. The reference validator reports a
 
 Skills that name the same `ontology` IRI with the same major version form a practice: each can read the records the others write.
 
-- Skills that name the same `ontology` and the same `ontology-version` MUST carry the same ontology. The graphs in their `ontology/` folders, examples aside, MUST be isomorphic. A skill that changes its copy MUST raise the version.
+- Skills that name the same `ontology` and the same `ontology-version` MUST carry the same ontology. The graphs in their `ontology/` folders, examples and extensions aside, MUST be isomorphic. An import that only extensions need is left aside with them. A skill that changes its copy MUST raise the version.
+- A skill MAY carry extensions that the other skills of its practice do not, and stays in the practice. Skills that carry the same extension at the same version MUST carry the same graph for it.
 - An app that finds skills of one practice at different minor versions SHOULD check records against the highest.
 - An app MAY show the skills of a practice together, and MAY offer the others when a person installs one.
 
@@ -210,7 +235,7 @@ The `owl:versionIRI` SHOULD be the ontology IRI without its trailing `#` or `/`,
 
 A skill that writes records SHOULD write them as Turtle or JSON-LD, using the ontology's terms, and SHOULD give each record an IRI it keeps when the record is updated. Records live with the person or their organisation, not inside the skill.
 
-Records are checked against the skill's shapes using SHACL Core. The data graph is the records, the ontology and its imports together, so a shape may rely on any fact the ontology states, such as the concept scheme a value belongs to or the superclass of a record's class. No inference is applied unless the ontology asks for RDFS, as [Entailment](#entailment) says. A record conforms when the check reports no result at severity `sh:Violation`; results at `sh:Warning` and `sh:Info` are reported but do not stop it conforming. The reference validator does this with `skill-o check`.
+Records are checked against the skill's shapes using SHACL Core. The data graph is the records, the ontology, its extensions and its imports together, so a shape may rely on any fact the ontology states, such as the concept scheme a value belongs to or the superclass of a record's class. No inference is applied unless the ontology asks for RDFS, as [Entailment](#entailment) says. A record conforms when the check reports no result at severity `sh:Violation`; results at `sh:Warning` and `sh:Info` are reported but do not stop it conforming. The reference validator does this with `skill-o check`.
 
 ## AIP procedures
 

@@ -82,9 +82,9 @@ def test_unknown_spec_version_is_refused(tmp_path):
     assert "not a version of the Skill-O specification" in messages(run([root]))
 
 
-@pytest.mark.parametrize("version", ["1.2", "1.1", "1.0", "0.1"])
+@pytest.mark.parametrize("version", ["1.3", "1.2", "1.1", "1.0", "0.1"])
 def test_released_and_draft_spec_versions_are_accepted(tmp_path, version):
-    # spec 002 V-06, V-26, V-32. 1.0 released the 0.1 draft's rules unchanged, 1.1 adds only advice and 1.2 only passes what wrongly failed, so a skill naming any conforms.
+    # spec 002 V-06, V-26, V-32, V-36. 1.0 released the 0.1 draft's rules unchanged, 1.1 adds only advice, 1.2 only passes what wrongly failed and 1.3 only allows extensions, so a skill naming any conforms.
     root = copy(tmp_path, "log-decisions")
     edit(root / "log-decisions/SKILL.md", 'skill-o: "1.0"', f'skill-o: "{version}"')
     assert run([root])["errors"] == 0
@@ -122,11 +122,15 @@ def test_scripts_and_other_files_are_refused(tmp_path):
     assert "only .ttl and .md files" in messages(run([root]))
 
 
-def test_second_ontology_at_top_level_is_refused(tmp_path):
+def test_an_ontology_from_elsewhere_at_the_top_level_is_caught(tmp_path):
+    # spec 002 V-10, V-34. From 1.3 a second ontology at the top is read as an extension, so a vocabulary moved out
+    # of imports/ is caught: it does not import the skill's ontology and gives no version of its own.
     root = copy(tmp_path, "record-meeting-actions")
     shutil.move(root / "record-meeting-actions/ontology/imports/skos.ttl", root / "record-meeting-actions/ontology/skos.ttl")
-    found = messages(run([root]))
-    assert "only ontology.ttl may declare an owl:Ontology" in found
+    result = run([root])
+    assert "an ontology from elsewhere belongs in ontology/imports/" in messages(result, "warning")
+    assert "must give exactly one owl:versionInfo" in messages(result)
+    assert "is not carried" not in messages(result)
 
 
 def test_imports_must_be_carried(tmp_path):
@@ -472,3 +476,104 @@ def test_the_json_summary_counts_skills_as_skill_count(tmp_path, capsys):
     out = json.loads(capsys.readouterr().out)
     assert out["skill_count"] == 1 and out["skills"] == 1
     assert isinstance(out["findings"], list) and isinstance(out["practices"], list)
+
+
+# Skill-O 1.3: the ontology folder may hold as many extensions as it needs beside ontology.ttl.
+
+EXTENSION = """@prefix act: <https://example.org/ns/actions#> .
+@prefix {p}: <https://example.org/ns/{name}#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+{p}: a owl:Ontology ;
+  rdfs:label "{label}" ;
+  owl:versionInfo "{version}" ;
+  owl:imports <https://example.org/ns/actions#> .
+
+{p}:{cls} a owl:Class ;
+  rdfs:label "{cls}" ;
+  rdfs:comment "{comment}" ;
+  rdfs:subClassOf act:Action .
+
+{p}:{cls}Shape a sh:NodeShape ;
+  sh:targetClass {p}:{cls} ;
+  sh:property [ sh:path act:due ; sh:minCount 1 ; sh:message "A {cls} has a date it is due." ] .
+"""
+
+
+def extend(skill: Path, file: str, p: str = "fu", name: str = "follow-ups", cls: str = "FollowUp",
+           version: str = "1.0.0", comment: str = "An action that chases an earlier one.") -> Path:
+    path = skill / "ontology" / file
+    path.write_text(EXTENSION.format(p=p, name=name, cls=cls, version=version, comment=comment,
+                                     label=name.replace("-", " ").capitalize()), encoding="utf-8")
+    return path
+
+
+def test_an_ontology_folder_may_hold_several_extensions(tmp_path):
+    # spec 002 V-34
+    root = copy(tmp_path, "record-meeting-actions")
+    skill = root / "record-meeting-actions"
+    extend(skill, "extension.ttl")
+    extend(skill, "escalations.ttl", p="esc", name="escalations", cls="Escalation", comment="An action raised to a manager.")
+    result = run([root])
+    assert result["errors"] == 0 and result["warnings"] == 0, result["findings"]
+
+
+def test_an_extension_needs_an_iri_and_a_version_of_its_own(tmp_path):
+    # spec 002 V-34
+    root = copy(tmp_path, "record-meeting-actions")
+    skill = root / "record-meeting-actions"
+    extend(skill, "unversioned.ttl", p="late", name="late-actions", cls="LateAction", version="1.0")
+    extend(skill, "extension.ttl")
+    extend(skill, "again.ttl")
+    base = skill / "ontology/base-again.ttl"
+    base.write_text("@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+                    "<https://example.org/ns/actions#> a owl:Ontology .\n", encoding="utf-8")
+    found = messages(run([root]))
+    assert "must give exactly one owl:versionInfo" in found
+    assert "which again.ttl already declares" in found
+    assert "which ontology.ttl declares; an extension needs an IRI of its own" in found
+
+
+def test_an_extension_should_import_what_it_extends_and_label_its_terms(tmp_path):
+    # spec 002 V-34, V-17: the extension's own terms are held to the same advice as the ontology's.
+    root = copy(tmp_path, "record-meeting-actions")
+    path = extend(root / "record-meeting-actions", "extension.ttl")
+    edit(path, "  owl:imports <https://example.org/ns/actions#> .", "  rdfs:comment \"No import.\" .")
+    edit(path, '  rdfs:label "FollowUp" ;\n', "")
+    found = messages(run([root]), "warning")
+    assert "does not owl:imports it" in found
+    assert "have no rdfs:label: fu:FollowUp" in found
+
+
+def test_records_are_checked_against_the_extensions_shapes(tmp_path):
+    # spec 002 V-34: an extension's shapes apply to records as the ontology's do.
+    root = copy(tmp_path, "record-meeting-actions")
+    skill = root / "record-meeting-actions"
+    extend(skill, "extension.ttl")
+    record = tmp_path / "records.ttl"
+    record.write_text("@prefix fu: <https://example.org/ns/follow-ups#> .\n"
+                      "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
+                      "<https://example.org/r/a1> a fu:FollowUp ; rdfs:label \"Chase the venue\" .\n", encoding="utf-8")
+    from skill_o.validate import check_records
+    result = check_records(skill, [record])
+    assert result["checked"] and not result["conforms"]
+    assert any(r["message"] == "A FollowUp has a date it is due." for r in result["results"])
+
+
+def test_an_extension_keeps_the_skill_in_its_practice(tmp_path):
+    # spec 002 V-35: one skill may extend a shared ontology without leaving the practice.
+    root = copy(tmp_path, "record-meeting-actions", "chase-open-actions")
+    extend(root / "chase-open-actions", "extension.ttl")
+    result = run([root])
+    assert result["errors"] == 0, result["findings"]
+    assert result["practices"][0]["skills"] == ["chase-open-actions", "record-meeting-actions"]
+
+
+def test_a_drifted_extension_is_refused(tmp_path):
+    # spec 002 V-35: skills that carry the same extension at the same version carry the same graph for it.
+    root = copy(tmp_path, "record-meeting-actions", "chase-open-actions")
+    extend(root / "chase-open-actions", "extension.ttl")
+    extend(root / "record-meeting-actions", "extension.ttl", comment="Something else.")
+    assert "carries a different <https://example.org/ns/follow-ups#> 1.0.0" in messages(run([root]))

@@ -17,8 +17,8 @@ Feature 002. Status: implemented; this specification was written on 13 December 
 - **V-07** A skill that names an ontology but carries no `ontology/` folder draws a warning.
 - **V-08** `ontology/ontology.ttl` is valid Turtle.
 - **V-09** `ontology/` holds only `.ttl` and `.md` files, in the subfolders `imports/` and `examples/` only.
-- **V-10** No other top-level file in `ontology/` declares an `owl:Ontology`.
-- **V-11** Every `owl:imports` names an ontology a file in the folder declares; nothing is fetched.
+- **V-10** A file at the top of `ontology/` other than `ontology.ttl` declares at most one `owl:Ontology`, an extension; until 1.3.0 none might declare one.
+- **V-11** Every `owl:imports` names an ontology a file in the folder declares, in `imports/` or at the top; nothing is fetched.
 - **V-12** Shapes use SHACL Core only; SPARQL-based constraints are refused.
 - **V-13** Shapes are valid SHACL by the SHACL shapes for SHACL.
 - **V-14** Records in `examples/valid/` conform to the shapes.
@@ -41,6 +41,9 @@ Feature 002. Status: implemented; this specification was written on 13 December 
 - **V-31** An ontology that states `sh:entailment <http://www.w3.org/ns/entailment/RDFS>` is checked with RDFS inference, and one that does not with none; `sh:entailment` naming any other regime is refused (added in 1.2.0).
 - **V-32** `skill-o: "1.2"` is accepted (added in 1.2.0).
 - **V-33** The JSON summary of `skill-o validate` gives the number of skills as `skill_count`, keeping `skills` as its older name until 2.0, and the specification's Validation section documents every field (added in 1.2.0).
+- **V-34** The ontology folder may hold any number of extensions beside `ontology.ttl`. Each has an IRI of its own, unlike the skill's ontology and every other in the folder, and exactly one semantic `owl:versionInfo`; one that does not import the skill's ontology draws a warning; its own terms are held to V-17; its shapes apply to examples and records (added in 1.3.0).
+- **V-35** The practice comparison (V-21) leaves extensions out, with any import only they need, so a skill that extends a shared ontology stays in its practice; skills carrying the same extension at the same version carry isomorphic graphs for it (added in 1.3.0).
+- **V-36** `skill-o: "1.3"` is accepted (added in 1.3.0).
 
 ## Acceptance evidence
 
@@ -57,7 +60,7 @@ Each test copies an example from `examples/`, plants one fault and reads the fin
 | V-07 | `tests/test_validate.py` (test_missing_folder_is_a_warning) |
 | V-08 | `tests/test_validate.py` (test_bad_turtle_is_refused) |
 | V-09 | `tests/test_validate.py` (test_scripts_and_other_files_are_refused) |
-| V-10 | `tests/test_validate.py` (test_second_ontology_at_top_level_is_refused) |
+| V-10 | `tests/test_validate.py` (test_an_ontology_from_elsewhere_at_the_top_level_is_caught, test_an_extension_needs_an_iri_and_a_version_of_its_own) |
 | V-11 | `tests/test_validate.py` (test_imports_must_be_carried) |
 | V-12 | `tests/test_validate.py` (test_sparql_constraints_are_refused) |
 | V-13 | `tests/test_validate.py` (test_malformed_shapes_are_refused) |
@@ -81,3 +84,6 @@ Each test copies an example from `examples/`, plants one fault and reads the fin
 | V-31 | `tests/test_validate.py` (test_an_ontology_may_ask_for_rdfs_entailment, test_only_rdfs_entailment_is_allowed) |
 | V-32 | `tests/test_validate.py` (test_released_and_draft_spec_versions_are_accepted) |
 | V-33 | `tests/test_validate.py` (test_the_json_summary_counts_skills_as_skill_count) |
+| V-34 | `tests/test_validate.py` (test_an_ontology_folder_may_hold_several_extensions, test_an_extension_needs_an_iri_and_a_version_of_its_own, test_an_extension_should_import_what_it_extends_and_label_its_terms, test_records_are_checked_against_the_extensions_shapes, test_an_ontology_from_elsewhere_at_the_top_level_is_caught) |
+| V-35 | `tests/test_validate.py` (test_an_extension_keeps_the_skill_in_its_practice, test_a_drifted_extension_is_refused) |
+| V-36 | `tests/test_validate.py` (test_released_and_draft_spec_versions_are_accepted) |

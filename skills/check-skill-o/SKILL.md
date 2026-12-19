@@ -24,11 +24,11 @@ Ask for the folder if the person has not given one. A skill is a folder holding 
 Check whether you can run commands. If you can, install the validator pinned to the version this skill was written for, and run it:
 
 ```bash
-pip install skill-o==1.2.0
+pip install skill-o==1.3.0
 skill-o validate --json PATH
 ```
 
-With uv instead of pip: `uvx skill-o==1.2.0 validate --json PATH`. Add `--strict` when the person wants warnings to fail as well as errors.
+With uv instead of pip: `uvx skill-o==1.3.0 validate --json PATH`. Add `--strict` when the person wants warnings to fail as well as errors.
 
 The JSON gives `errors`, `warnings` and `advice` as counts, and `findings`, each with its `level`, `path` and `message`. Advice, such as a class with no place in the taxonomy, never fails a check. Exit status 1 means at least one error, or with `--strict` at least one warning.
 
@@ -50,12 +50,12 @@ Work through the specification's sections in this order, reading the files each 
 1. **SKILL.md metadata.** The front matter's `metadata` keys `ontology`, `ontology-version` and `skill-o`. A skill with none of them is a plain skill, and Skill-O asks only that it has no `ontology/` folder.
 2. **Directory structure** and **What the folder may hold.** Which files and subfolders `ontology/` holds, and its size.
 3. **`ontology/ontology.ttl`.** The `owl:Ontology` it declares, its IRI and its `owl:versionInfo`, compared character for character with the metadata.
-4. **Other files, `imports/` and `examples/`.** That every import is carried in the folder, and that valid and invalid examples are present.
+4. **Other files, extensions, `imports/` and `examples/`.** That every import is carried in the folder, that each extension beside `ontology.ttl` has an IRI and a version of its own and imports the skill's ontology, and that valid and invalid examples are present.
 5. **Shapes** and **Entailment.** SHACL Core only, plain-language `sh:message`, and at most RDFS entailment.
 6. **Reusing open vocabularies.** No new axioms on another vocabulary's terms.
 7. **Taxonomy.** A concept scheme and each class's place in it; missing ones are advice only.
 8. **Body content**, by reading. Whether the body points the agent to `ontology/ontology.ttl` and says to check records, or to say plainly when they were not checked.
-9. **Practices.** Skills naming the same ontology and version must carry the same graph.
+9. **Practices.** Skills naming the same ontology and version must carry the same graph, extensions aside.
 10. **AIP procedures.** For a procedure, the ontology lives in `references/ontology/` and `ontology.ttl` names it; there is no metadata.
 
 You cannot parse Turtle or run SHACL by reading. Where a rule needs that, such as whether examples conform, say it was not checked and how the person can check it with the validator.
