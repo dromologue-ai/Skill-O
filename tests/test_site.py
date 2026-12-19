@@ -14,7 +14,7 @@ MOVED_PAGES = {"formats", "viewer"}  # pages that only send the reader on (SI-03
 def test_every_page_tells_search_engines_what_it_is(tmp_path):
     subprocess.run([sys.executable, str(ROOT / "site" / "build.py"), "--out", str(tmp_path)], check=True)
     pages = sorted(p for p in tmp_path.glob("**/index.html") if p.parent.name not in MOVED_PAGES)
-    assert len(pages) == 6
+    assert len(pages) == 7  # the Check a skill page joined the menu (spec 005 CS-06)
     for page in pages:
         text = page.read_text(encoding="utf-8")
         url = re.search(r'<link rel="canonical" href="([^"]+)">', text).group(1)
@@ -84,7 +84,7 @@ def built_copy(tmp_path, change=None):
     """Build the site from a copy of the repository, after `change` plants a fault in it; return the result and the output."""
     repo = tmp_path / "repo"
     repo.mkdir(parents=True)
-    for name in ("site", "SPECIFICATION.md", "STANDARDS.md", "CONTRIBUTING.md", "CHANGELOG.md", "pyproject.toml"):
+    for name in ("site", "SPECIFICATION.md", "STANDARDS.md", "CONTRIBUTING.md", "CHANGELOG.md", "pyproject.toml", "skills"):
         (shutil.copytree if (ROOT / name).is_dir() else shutil.copy)(ROOT / name, repo / name)
     if change:
         change(repo)

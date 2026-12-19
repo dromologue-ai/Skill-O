@@ -76,6 +76,7 @@ and the second, `the records conform.` The [worked example](https://skill-ontolo
 | [`STANDARDS.md`](STANDARDS.md) | The standards Skill-O implements and the formats it targets. |
 | [`examples/`](examples) | A plain skill, a skill with its own ontology, two skills sharing one, the same chasing skill as an AIP procedure, and the worked example's records. |
 | [`src/skill_o/`](src/skill_o) | The reference validator: `skill-o validate` checks skills and procedures, `skill-o check` checks records. |
+| [`skills/`](skills) | `check-skill-o`, a skill that checks other skills for compliance with Skill-O and explains each fault; [download it](https://skill-ontology.ai/check/) from the site. |
 | [`tests/`](tests) | One test for each rule, each with a planted fault the validator must catch, and the worked example's steps. |
 | [`site/`](site) | The pages and build script for skill-ontology.ai. |
 | [`proposals/`](proposals) | The proposals to the [Agent Skills](proposals/agent-skills.md) community and to [AIP](proposals/aip.md). |
