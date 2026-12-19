@@ -77,7 +77,7 @@ def inline(text: str) -> str:
 def releases() -> list[dict]:
     """Every entry of CHANGELOG.md, newest first: its version or "Site", date, summary and anchor on GitHub.
 
-    The build fails on an entry with no summary line, so the overview never lists a release without saying what it changed.
+    The build fails on an entry with no summary line, so the current release is never shown without saying what it changed.
     """
     entries = []
     for block in re.split(r"^## ", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), flags=re.M)[1:]:
@@ -110,23 +110,8 @@ def release_panel(now: dict) -> str:
 <p class="when">Released {html.escape(now["date"])}. Reference validator {html.escape(now["validator"])} on <a rel="noopener" href="https://pypi.org/project/skill-o/{html.escape(now["validator"])}/">PyPI</a>.</p>
 <p>{inline(now["summary"])}</p>
 <pre><code>pip install skill-o=={html.escape(now["validator"])}</code></pre>
-<p><a href="/specification/">Read the specification</a> · <a href="#releases">What changed in each version</a></p>
+<p><a href="/specification/">Read the specification</a> · <a rel="noopener" href="{REPO}/blob/main/CHANGELOG.md">What changed in each version</a></p>
 </section>"""
-
-
-def label(name: str) -> str:
-    """How the overview names a changelog entry: "Version 1.2" for a version, "Site update" for a change to the site."""
-    return f"Version {html.escape(name)}" if name[:1].isdigit() else f"{html.escape(name)} update"
-
-
-def release_list(entries: list[dict]) -> str:
-    """Every release, newest first, with a summary of its changes."""
-    items = "".join(
-        f'<li><a rel="noopener" href="{REPO}/blob/main/CHANGELOG.md#{e["anchor"]}"><strong>'
-        f'{label(e["name"])}</strong></a>, '
-        f'{html.escape(e["date"])}. {inline(e["summary"])}</li>'
-        for e in entries)
-    return f'<ul class="releases">{items}</ul>'
 
 
 def render(text: str) -> str:
@@ -234,7 +219,7 @@ def build(out: Path) -> None:
         meta, text = front_matter(source.read_text(encoding="utf-8"))
         body = render(text.replace("{{validator}}", now["validator"]))
         if not folder:
-            body = body.replace("<!-- release -->", release_panel(now)).replace("<!-- releases -->", release_list(releases()))
+            body = body.replace("<!-- release -->", release_panel(now))
         target = out / folder / "index.html" if folder else out / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(page(meta.get("title", label), meta.get("description", ""), folder, body, now["version"]), encoding="utf-8")

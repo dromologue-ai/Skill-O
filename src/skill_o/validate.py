@@ -20,8 +20,8 @@ from rdflib import Graph, URIRef
 from rdflib.compare import isomorphic
 from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, SH, SKOS
 
-SPEC_VERSIONS = {"1.2", "1.1", "1.0", "0.1"}  # 0.1 is the draft that 1.0 released with the same rules; 1.1 adds only advice;
-# 1.2 only lets checks pass that wrongly failed
+SPEC_VERSIONS = {"1.3", "1.2", "1.1", "1.0", "0.1"}  # 0.1 is the draft that 1.0 released with the same rules; 1.1 adds only
+# advice; 1.2 only lets checks pass that wrongly failed; 1.3 only allows extension ontologies beside ontology.ttl
 # The one entailment regime an ontology may ask for, with sh:entailment (SHACL 1.0, section 6.1); none is the default.
 RDFS_ENTAILMENT = URIRef("http://www.w3.org/ns/entailment/RDFS")
 BREAKS = URIRef("https://skill-ontology.ai/ns#breaks")
@@ -66,7 +66,9 @@ class Skill:
     name: str | None = None
     iri: str | None = None
     version: str | None = None
-    graph: Graph | None = None  # the ontology, its other files and its imports
+    graph: Graph | None = None  # the ontology, its extensions, its other files and its imports
+    base: Graph | None = None  # what the practice compares: the ontology without its extensions, with the imports they need
+    extensions: dict[tuple[str, str], Graph] = field(default_factory=dict)  # (IRI, version) of each extension: its file
     findings: list[Finding] = field(default_factory=list)
 
     def error(self, message: str, where: Path | None = None) -> None:
@@ -249,18 +251,50 @@ def check_folder(skill: Skill, folder: Path) -> None:
     for prefix, namespace in main_graph.namespaces():
         whole.bind(prefix, namespace, replace=True)
     whole += main_graph
+    base = Graph()
+    base += main_graph
+    # Any other file at the top may declare an extension: an ontology of its own that builds on the skill's (Skill-O 1.3).
+    extensions: dict[URIRef, tuple[Path, Graph, str | None]] = {}
+    base_names = {expected, *declared, *(v for n in declared for v in main_graph.objects(n, OWL.versionIRI))}
     for extra in sorted(folder.glob("*.ttl")):
         if extra.name == MAIN_FILE:
             continue
         g = parse(extra, skill)
         if g is None:
             continue
-        if ontologies_in(g):
-            skill.error("only ontology.ttl may declare an owl:Ontology at the top of ontology/; "
-                        "put an imported ontology in ontology/imports/", extra)
         whole += g
+        for prefix, namespace in g.namespaces():
+            if prefix not in dict(whole.namespaces()):
+                whole.bind(prefix, namespace)
+        names = ontologies_in(g)
+        if not names:
+            base += g  # shapes and terms with no ontology of their own belong to the skill's
+            continue
+        if len(names) > 1:
+            skill.error(f"declares {len(names)} ontologies; a file at the top of ontology/ may declare at most one, "
+                        "an extension of the skill's ontology", extra)
+            continue
+        name = next(iter(names))
+        if name in declared or name == expected:
+            skill.error(f"declares <{name}>, which {MAIN_FILE} declares; an extension needs an IRI of its own", extra)
+            continue
+        if name in extensions:
+            skill.error(f"declares <{name}>, which {extensions[name][0].name} already declares; "
+                        "each extension needs an IRI of its own", extra)
+            continue
+        infos = sorted(str(o) for o in g.objects(name, OWL.versionInfo))
+        version = infos[0] if len(infos) == 1 and SEMVER.match(infos[0]) else None
+        if version is None:
+            skill.error(f"the extension <{name}> must give exactly one owl:versionInfo, a semantic version "
+                        f"such as \"1.0.0\" (found {', '.join(infos) or 'none'})", extra)
+        if not set(g.objects(name, OWL.imports)) & base_names:
+            skill.warn(f"<{name}> is declared at the top of ontology/, so it is read as an extension of <{skill.iri}>, "
+                       "but it does not owl:imports it; an extension should import the ontology it extends, "
+                       "and an ontology from elsewhere belongs in ontology/imports/", extra)
+        extensions[name] = (extra, g, version)
 
     available: dict[URIRef, Path] = {}
+    carried: dict[URIRef, Graph] = {}  # each ontology in imports/, by IRI and version IRI
     imported = Graph()
     for imp in sorted((folder / "imports").glob("*.ttl")) if (folder / "imports").is_dir() else []:
         g = parse(imp, skill)
@@ -270,26 +304,58 @@ def check_folder(skill: Skill, folder: Path) -> None:
         if not names:
             skill.error("a file in ontology/imports/ must declare its owl:Ontology", imp)
         for name in names:
+            if name in extensions or name in declared:
+                skill.error(f"declares <{name}>, which a file at the top of ontology/ declares too", imp)
             available[name] = imp
+            carried[name] = g
             for v in g.objects(name, OWL.versionIRI):
                 available[v] = imp
+                carried[v] = g
         imported += g
     for name in ontologies_in(main_graph):
         available[name] = main
         for v in main_graph.objects(name, OWL.versionIRI):
             available[v] = main
+    for name, (path, g, _) in extensions.items():
+        available[name] = path
+        for v in g.objects(name, OWL.versionIRI):
+            available[v] = path
 
     for graph in (whole, imported):
         for subject, target in graph.subject_objects(OWL.imports):
             if target not in available:
-                skill.error(f"owl:imports <{target}> is not carried in ontology/imports/; "
+                skill.error(f"owl:imports <{target}> is not carried in ontology/imports/ or at the top of ontology/; "
                             "a skill must carry every ontology it imports", main)
 
+    def reach(start: Graph) -> set[int]:
+        """The files in imports/ that a graph imports, directly or in steps."""
+        seen: dict[int, Graph] = {}
+        queue = list(start.objects(None, OWL.imports))
+        while queue:
+            g = carried.get(queue.pop())
+            if g is not None and id(g) not in seen:
+                seen[id(g)] = g
+                queue.extend(g.objects(None, OWL.imports))
+        return set(seen)
+
+    # An import that only extensions need is no part of the skill's ontology, so the practice does not compare it.
+    only_extensions = set().union(*(reach(g) for _, g, _ in extensions.values())) - reach(base)
+    kept: set[int] = set()
+    for g in carried.values():
+        if id(g) not in only_extensions and id(g) not in kept:
+            kept.add(id(g))
+            base += g
+    if not carried:
+        base += imported
+
+    owned = {namespace_of(skill.iri), *(namespace_of(str(n)) for n in extensions)}
     check_shacl_core(skill, whole + imported, main)
-    check_terms(skill, whole, main)
+    check_terms(skill, whole, main, owned)
     check_taxonomy(skill, whole + imported, main)
     whole += imported
     skill.graph = whole
+    skill.base = base
+    skill.extensions = {(str(n), v): g for n, (_, g, v) in extensions.items() if v}
     check_shapes_and_examples(skill, folder, whole)
 
 
@@ -309,20 +375,20 @@ def namespace_of(iri: str) -> str:
     return iri if iri.endswith(("#", "/")) else iri + "#"
 
 
-def check_terms(skill: Skill, graph: Graph, where: Path) -> None:
-    own = namespace_of(skill.iri)
+def check_terms(skill: Skill, graph: Graph, where: Path, owned: set[str] | None = None) -> None:
+    owned = tuple(owned or {namespace_of(skill.iri)})  # the skill's namespace and those of its extensions
     unlabelled, undescribed, changed = [], [], set()
     for kind in TERM_TYPES:
         for term in graph.subjects(RDF.type, kind):
             if not isinstance(term, URIRef):
                 continue
-            if str(term).startswith(own):
+            if str(term).startswith(owned):
                 if (term, RDFS.label, None) not in graph:
                     unlabelled.append(term)
                 if (term, RDFS.comment, None) not in graph and (term, SKOS.definition, None) not in graph:
                     undescribed.append(term)
     for s, p, _ in graph:
-        if isinstance(s, URIRef) and not str(s).startswith(own) and str(s) != skill.iri \
+        if isinstance(s, URIRef) and not str(s).startswith(owned) and str(s) != skill.iri \
                 and p not in NEUTRAL and not str(p).startswith(str(SH)) \
                 and (s, RDF.type, SH.NodeShape) not in graph and (s, RDF.type, SH.PropertyShape) not in graph \
                 and (s, RDF.type, OWL.Ontology) not in graph:
@@ -451,18 +517,22 @@ def check_shapes_and_examples(skill: Skill, folder: Path, graph: Graph) -> None:
 
 
 def check_together(skills: list[Skill]) -> tuple[list[Finding], list[dict]]:
-    """Skills naming the same ontology and version must carry the same graph; report the practices."""
+    """Skills naming the same ontology and version must carry the same graph; report the practices.
+    The comparison leaves out extensions, so one skill may extend a shared ontology without leaving its practice;
+    skills that carry the same extension at the same version must carry the same graph for it too."""
     findings: list[Finding] = []
-    by_version: dict[tuple[str, str], list[Skill]] = {}
+    by_version: dict[tuple[str, str], list[tuple[Skill, Graph]]] = {}
     for s in skills:
-        if s.iri and s.version:
-            by_version.setdefault((s.iri, s.version), []).append(s)
+        if s.iri and s.version and s.base is not None:
+            by_version.setdefault((s.iri, s.version), []).append((s, s.base))
+        for key, g in s.extensions.items():
+            by_version.setdefault(key, []).append((s, g))
     for (iri, version), group in by_version.items():
-        carried = [s for s in group if s.graph is not None]
-        for other in carried[1:]:
-            if not isomorphic(carried[0].graph, other.graph):
+        first, first_graph = group[0]
+        for other, graph in group[1:]:
+            if other is not first and not isomorphic(first_graph, graph):
                 findings.append(Finding("error", str(other.path),
-                    f"carries a different <{iri}> {version} from {carried[0].path}; skills that name the same "
+                    f"carries a different <{iri}> {version} from {first.path}; skills that name the same "
                     "ontology and version must carry the same graph (raise the version if it changed)"))
     practices: dict[tuple[str, str], list[Skill]] = {}
     for s in skills:

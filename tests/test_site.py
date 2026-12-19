@@ -116,21 +116,17 @@ def test_the_overview_opens_with_the_current_release(tmp_path):
     assert run.returncode != 0 and "no entry for version 9.9" in run.stderr
 
 
-def test_the_overview_summarises_every_release(tmp_path):
-    """Spec 003 SI-08: every changelog entry is listed with its date and summary; an entry with no summary stops the build."""
+def test_every_changelog_entry_has_a_summary_and_the_overview_lists_none(tmp_path):
+    """Spec 003 SI-08: every changelog entry opens with its summary, the overview lists no releases but links to the
+    changelog, and an entry with no summary stops the build."""
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     entries = re.findall(r"^## (.+), (\d{1,2} \w+ \d{4})\n\n\*\*In short:\*\* (.+)$", changelog, re.M)
     assert len(entries) == len(re.findall(r"^## ", changelog, re.M)) >= 8
     run, out = built_copy(tmp_path)
     assert run.returncode == 0, run.stderr
     home = (out / "index.html").read_text(encoding="utf-8")
-    listed = home[home.index('<ul class="releases">'):]
-    listed = listed[:listed.index("</ul>")]
-    assert listed.count("<li>") == len(entries)
-    for name, date, summary in entries:
-        label = f"Version {name}" if name[:1].isdigit() else f"{name} update"
-        words = re.sub(r"`([^`]+)`", r"<code>\1</code>", summary)
-        assert f"<strong>{label}</strong></a>, {date}. {words[0].upper() + words[1:]}</li>" in listed, (name, date)
+    assert '<ul class="releases">' not in home and 'id="releases"' not in home
+    assert "/blob/main/CHANGELOG.md\">What changed in each version</a>" in home
     # Planted fault: an entry that does not open with its summary.
     planted = lambda repo: (repo / "CHANGELOG.md").write_text(
         changelog.replace("**In short:** the first public draft", "The first public draft"), encoding="utf-8")
