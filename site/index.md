@@ -73,12 +73,6 @@ skill-o check ./my-skills/record-meeting-actions records.ttl
 
 Or let your AI app do it: [download the check-skill-o skill](/check/), which runs the validator, or reads the files where it cannot, and explains each fault in plain words.
 
-## Releases
-
-Each version of the specification, and each change to this site, with a summary of what changed. [CHANGELOG.md](CHANGELOG.md) gives every change in full. Within a major version, every skill that conforms to an earlier version conforms to a later one.
-
-<!-- releases -->
-
 ## Open development
 
 Skill-O is an open standard, published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with a reference validator under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). It is developed in the open at [github.com/dromologue-ai/Skill-O](https://github.com/dromologue-ai/Skill-O). Suggest an addition or report a problem by [opening an issue](https://github.com/dromologue-ai/Skill-O/issues/new/choose), or propose a change to the text with a pull request. [How to contribute](/contribute/) explains both.

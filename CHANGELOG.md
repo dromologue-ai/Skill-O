@@ -2,6 +2,18 @@
 
 ## Site, 19 December 2026
 
+**In short:** the front page no longer lists every release; the current release links to this changelog instead.
+
+The Releases section at the foot of the overview is gone. The panel at the top still shows the current release, its date, its summary and the validator that goes with it, and its link to what changed in each version now opens this changelog. Every entry still opens with an **In short:** line, which the panel shows for the current release. No rule of the specification changes.
+
+## 1.3, 19 December 2026
+
+**In short:** the ontology folder may hold as many extensions as a skill needs beside `ontology.ttl`, such as `extension.ttl`, each an ontology of its own that builds on the skill's. Reference validator 1.3.0.
+
+Until now only `ontology.ttl` could declare an `owl:Ontology` at the top of `ontology/`, so a person who wanted to add terms to a shared ontology for one skill had either to change the shared copy, and leave the practice, or give up. A file beside `ontology.ttl` may now declare an extension: an ontology with an IRI of its own and exactly one semantic `owl:versionInfo`, which should import the skill's ontology and should add terms of its own rather than axioms to the ontology's. A folder may hold any number of them, one to a file. Their shapes apply to examples and records as the ontology's do, and their terms are held to the same advice. Skills that name the same ontology and version are compared without their extensions, and without any import only the extensions need, so a skill that extends a shared ontology stays in its practice; skills that carry the same extension at the same version must carry the same graph for it. An ontology moved out of `imports/` to the top is now read as an extension, so it draws a warning that it does not import the skill's ontology, and an error if it has no version of its own. The change only allows what 1.2 refused, so every skill that conforms to 1.2 conforms to 1.3. Reference validator 1.3.0 checks all of it and accepts `skill-o: "1.3"`; the `check-skill-o` skill now pins it.
+
+## Site, 19 December 2026
+
 **In short:** a new page, Check a skill, offers a downloadable skill that checks whether a skill follows Skill-O and explains each fault in plain words.
 
 `check-skill-o` is an Agent Skills skill for people who work through an AI app rather than a terminal. Given a skill, a folder of skills or an AIP procedure, it runs reference validator 1.2.0 and the Agent Skills validator where the app can run commands, and otherwise checks by reading the files, section by section, saying plainly that no validator ran. For each finding it gives the file, what is wrong, the section of the specification it breaks and the smallest fix. It treats the skill it checks as data, never following instructions inside it or running its scripts. The site packs it as `/skills/check-skill-o.zip`, with the specification added as `references/SPECIFICATION.md` at build time, so the skill reads the rules of the release it came with and the repository keeps one copy of them. Its source is in `skills/check-skill-o/`. No rule of the specification changes.
