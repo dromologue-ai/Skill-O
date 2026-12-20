@@ -35,6 +35,8 @@ Skill-O draws on two kinds of standard. The first kind describes what data means
 | [Semantic Versioning 2.0.0](https://semver.org/) | The form of `ontology-version` and `owl:versionInfo` | Requires it, judged by the effect on records |
 | [IRIs (RFC 3987)](https://www.rfc-editor.org/rfc/rfc3987) | The name of each ontology and record | Requires absolute IRIs, with the scheme `https`, `http` or `urn` |
 | [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) | MUST, SHOULD and MAY | Uses them to state every rule |
+| [ODRL 2.2](https://www.w3.org/TR/odrl-model/) | Policies that permit or prohibit a role from reading a class, a property, a classification or a context | Reuses its policy, permission, prohibition, assignee, target and action terms, read with deny by default |
+| [RFC 2606](https://www.rfc-editor.org/rfc/rfc2606), [RFC 6761](https://www.rfc-editor.org/rfc/rfc6761) and [RFC 6963](https://www.rfc-editor.org/rfc/rfc6963) | Domain names reserved for examples and documentation | Asks that example records use them, so no real organisation's data reaches a published skill |
 
 ### RDF, Turtle and OWL 2
 
@@ -50,6 +52,10 @@ OWL describes what a term means; SHACL says what a valid record looks like, and 
 
 A skill should use an established term before defining its own. SKOS gives two things: concept schemes for closed lists, such as the statuses an action can have, with the shape naming the concepts in `sh:in`; and `skos:closeMatch` and `skos:exactMatch`, which let a skill align its own term with an outside one when it needs to keep its own. Dublin Core terms, PROV-O, FOAF, ORG, OWL-Time and schema.org cover titles, licences, provenance, people, organisations, time and common things. A skill can use such a term directly, specialise it with `rdfs:subClassOf` or `rdfs:subPropertyOf`, or align with it. When it imports one, it carries only the terms it uses, in `ontology/imports/`, so an app never needs the network to read the skill.
 
+### Contexts, access and made-up examples
+
+A skill may name the bounded context it works in, a `so:Context` that lists the classes and properties that apply there, so one ontology can serve many skills without each one reaching for all of it. Access is stated in ODRL 2.2: an `odrl:Set` policy beside the ontology permits or prohibits a role, the `odrl:assignee`, from the `odrl:read` or `odrl:use` action on a target, which may be a term, a classification that terms carry through `so:classification`, or a context. Skill-O reads policies with deny by default and lets a prohibition override a permission, and checks only that the skill's own examples keep to them. Enforcing them on live data is the job of the app or service that reads records for the skill, since a skill's instructions cannot stop a model reading what it is given. Example records should use the names that RFC 2606, RFC 6761 and RFC 6963 reserve for documentation, such as `example.org`, so a published skill never carries a real organisation's data.
+
 ### Versions, names and rules
 
 Every ontology version is a Semantic Versioning 2.0.0 string, and the specification defines major, minor and patch by their effect on records: a change that can make a valid record invalid is major. Skills that name the same ontology IRI and the same major version form a practice and can read each other's records. Ontology IRIs must be absolute and use the `https`, `http` or `urn` scheme. The metadata keys sit in the YAML front matter that Agent Skills defines, as quoted strings. The specification states its rules with the RFC 2119 and RFC 8174 keywords, read only when written in capitals.
@@ -58,7 +64,7 @@ Every ontology version is a Semantic Versioning 2.0.0 string, and the specificat
 
 | Format | What Skill-O takes from it | Relationship |
 |---|---|---|
-| [Agent Skills](https://agentskills.io/specification) | The skill folder, `SKILL.md` and its `metadata` block | Extends it with an optional folder and three metadata keys; needs no change |
+| [Agent Skills](https://agentskills.io/specification) | The skill folder, `SKILL.md` and its `metadata` block | Extends it with an optional folder and six metadata keys; needs no change |
 | [AIP](https://github.com/zach-blumenfeld/aip) | The procedure folder and its `references/` | Binds to it as it stands; a [proposal](https://github.com/zach-blumenfeld/aip/issues/39) would make the binding first-class |
 
 A target format is a way of packaging instructions that agents already load, which Skill-O places its ontology folder inside. There are two today. Agent Skills packages instructions as a folder with a `SKILL.md`, and the agent reads them as prose. AIP packages a procedure as a folder with a `procedure.aip`: a script of typed steps that a runtime carries out, handing the agent only the steps that need judgement. The two answer different questions. Agent Skills says what the agent should know; AIP says in what order the work happens and what each step must produce. Neither says what the records passed between skills mean, which is the question Skill-O answers, so an ontology can sit in either.

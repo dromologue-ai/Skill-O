@@ -29,11 +29,13 @@ def messages(result: dict, level: str = "error") -> str:
 
 def test_examples_conform_and_the_practice_is_found():
     result = run([EXAMPLES])
-    assert result["skill_count"] == 5 and result["with_ontology"] == 4
+    assert result["skill_count"] == 7 and result["with_ontology"] == 6
     assert result["errors"] == 0 and result["warnings"] == 0, result["findings"]
     assert result["practices"] == [{"ontology": "https://example.org/ns/actions#", "major": "1",
                                     "skills": ["chase-open-actions", "chase-open-actions (AIP)", "record-meeting-actions"],
-                                    "versions": ["1.0.0"]}]
+                                    "versions": ["1.0.0"]},
+                                   {"ontology": "https://example.org/ns/loans#", "major": "1",
+                                    "skills": ["chase-overdue-loans", "record-loans"], "versions": ["1.0.0"]}]
     assert main(["validate", str(EXAMPLES)]) == 0
 
 
@@ -82,9 +84,9 @@ def test_unknown_spec_version_is_refused(tmp_path):
     assert "not a version of the Skill-O specification" in messages(run([root]))
 
 
-@pytest.mark.parametrize("version", ["1.3", "1.2", "1.1", "1.0", "0.1"])
+@pytest.mark.parametrize("version", ["1.4", "1.3", "1.2", "1.1", "1.0", "0.1"])
 def test_released_and_draft_spec_versions_are_accepted(tmp_path, version):
-    # spec 002 V-06, V-26, V-32, V-36. 1.0 released the 0.1 draft's rules unchanged, 1.1 adds only advice, 1.2 only passes what wrongly failed and 1.3 only allows extensions, so a skill naming any conforms.
+    # spec 002 V-06, V-26, V-32, V-36, V-37. 1.0 released the 0.1 draft's rules unchanged, 1.1 adds only advice, 1.2 only passes what wrongly failed 1.3 only allows extensions and 1.4 binds only skills that use its new keys, so a skill naming any conforms.
     root = copy(tmp_path, "log-decisions")
     edit(root / "log-decisions/SKILL.md", 'skill-o: "1.0"', f'skill-o: "{version}"')
     assert run([root])["errors"] == 0

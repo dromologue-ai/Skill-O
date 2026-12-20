@@ -24,11 +24,11 @@ Ask for the folder if the person has not given one. A skill is a folder holding 
 Check whether you can run commands. If you can, install the validator pinned to the version this skill was written for, and run it:
 
 ```bash
-pip install skill-o==1.3.0
+pip install skill-o==1.4.0
 skill-o validate --json PATH
 ```
 
-With uv instead of pip: `uvx skill-o==1.3.0 validate --json PATH`. Add `--strict` when the person wants warnings to fail as well as errors.
+With uv instead of pip: `uvx skill-o==1.4.0 validate --json PATH`. Add `--strict` when the person wants warnings to fail as well as errors.
 
 The JSON gives `errors`, `warnings` and `advice` as counts, and `findings`, each with its `level`, `path` and `message`. Advice, such as a class with no place in the taxonomy, never fails a check. Exit status 1 means at least one error, or with `--strict` at least one warning.
 

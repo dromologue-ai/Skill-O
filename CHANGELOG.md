@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4, 20 December 2026
+
+**In short:** a skill may name the bounded context it works in, the role it acts as and the skills it calls, and its examples should hold only made-up data. Reference validator 1.4.0.
+
+Three optional metadata keys arrive. `context` names a `so:Context` declared in the ontology, which lists through `so:includes` the classes and properties that apply in one part of the business, so many skills can share one ontology while each works in its own part of it; a valid example must stay inside the context, and an invalid one may name `so:ContextRule` in `so:breaks`. `access-role` names the role the skill acts as, and ODRL 2.2 policies beside the ontology say what each role may read, by term, by a classification that terms carry through `so:classification`, or by context, with deny by default and a prohibition overriding a permission; a valid example must be readable by the role, and an invalid one may name `so:AccessRule`. The specification says that the app or service reading records for the skill enforces the policy, and `skill-o check` reports records outside a skill's context or role as violations. `requires` lists the skills a skill calls: the validator advises when one is missing from the set it checks, refuses one that names the same ontology at another major version, and warns of a circle. Finally, example records should use the names RFC 2606, RFC 6761 and RFC 6963 reserve for documentation, and the validator warns of real-looking addresses, mailboxes and telephone numbers, so `--strict` fails on them. A new example practice, `examples/contexts-and-access`, shows all of it. The requirements bind only skills that use the new keys and the rest are recommendations, so every skill that conforms to 1.3 conforms to 1.4. Reference validator 1.4.0 checks all of it and accepts `skill-o: "1.4"`; the `check-skill-o` skill now pins it.
+
 ## Site, 19 December 2026
 
 **In short:** the front page no longer lists every release; the current release links to this changelog instead.
