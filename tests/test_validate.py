@@ -29,11 +29,13 @@ def messages(result: dict, level: str = "error") -> str:
 
 def test_examples_conform_and_the_practice_is_found():
     result = run([EXAMPLES])
-    assert result["skill_count"] == 5 and result["with_ontology"] == 4
+    assert result["skill_count"] == 7 and result["with_ontology"] == 6
     assert result["errors"] == 0 and result["warnings"] == 0, result["findings"]
     assert result["practices"] == [{"ontology": "https://example.org/ns/actions#", "major": "1",
                                     "skills": ["chase-open-actions", "chase-open-actions (AIP)", "record-meeting-actions"],
-                                    "versions": ["1.0.0"]}]
+                                    "versions": ["1.0.0"]},
+                                   {"ontology": "https://example.org/ns/loans#", "major": "1",
+                                    "skills": ["chase-overdue-loans", "record-loans"], "versions": ["1.0.0"]}]
     assert main(["validate", str(EXAMPLES)]) == 0
 
 

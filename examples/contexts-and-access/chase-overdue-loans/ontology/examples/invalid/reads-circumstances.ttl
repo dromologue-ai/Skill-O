@@ -1,0 +1,7 @@
+# Planted fault: a desk volunteer's skill holding a member's circumstances, which only caseworkers may read.
+@prefix loan: <https://example.org/ns/loans#> .
+@prefix so: <https://skill-ontology.ai/ns#> .
+@prefix : <https://example.org/records/tools/> .
+
+:m1 a loan:Member ; loan:circumstances "Off work for a month" .
+:m1 so:breaks so:AccessRule .

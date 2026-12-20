@@ -1,0 +1,9 @@
+# Made-up records: a loan past its due date.
+@prefix loan: <https://example.org/ns/loans#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix : <https://example.org/records/tools/> .
+
+:m1 a loan:Member ; rdfs:label "Member 1" .
+:t7 a loan:Tool ; rdfs:label "Hedge trimmer 7" .
+:l1 a loan:Loan ; loan:borrower :m1 ; loan:tool :t7 ; loan:due "2026-12-01"^^xsd:date .

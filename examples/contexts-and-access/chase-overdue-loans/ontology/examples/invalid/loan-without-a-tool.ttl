@@ -1,0 +1,8 @@
+# Planted fault: a loan of no tool. The loan shape must refuse it.
+@prefix loan: <https://example.org/ns/loans#> .
+@prefix so: <https://skill-ontology.ai/ns#> .
+@prefix : <https://example.org/records/tools/> .
+
+:m1 a loan:Member .
+:l1 a loan:Loan ; loan:borrower :m1 .
+:l1 so:breaks loan:LoanShape .

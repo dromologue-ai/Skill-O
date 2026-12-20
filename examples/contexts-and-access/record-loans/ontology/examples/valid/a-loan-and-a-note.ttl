@@ -1,0 +1,11 @@
+# Made-up records: a loan, and a caseworker's note and referral for the borrower.
+@prefix loan: <https://example.org/ns/loans#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix : <https://example.org/records/tools/> .
+
+:m1 a loan:Member ; rdfs:label "Member 1" ; loan:circumstances "Off work for a month" .
+:t7 a loan:Tool ; rdfs:label "Hedge trimmer 7" .
+:l1 a loan:Loan ; loan:borrower :m1 ; loan:tool :t7 ; loan:due "2026-12-24"^^xsd:date .
+:n1 a loan:CaseNote ; loan:about :m1 ; rdfs:label "Asked for more time" .
+:r1 a loan:Referral ; loan:referred :m1 .

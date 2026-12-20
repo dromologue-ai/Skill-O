@@ -1,0 +1,8 @@
+# Planted fault: a referral, which belongs to casework and lies outside the lending desk's context.
+@prefix loan: <https://example.org/ns/loans#> .
+@prefix so: <https://skill-ontology.ai/ns#> .
+@prefix : <https://example.org/records/tools/> .
+
+:m1 a loan:Member .
+:r1 a loan:Referral ; loan:referred :m1 .
+:r1 so:breaks so:ContextRule .

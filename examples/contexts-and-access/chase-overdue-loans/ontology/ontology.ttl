@@ -1,0 +1,92 @@
+@prefix loan: <https://example.org/ns/loans#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix odrl: <http://www.w3.org/ns/odrl/2/> .
+@prefix so: <https://skill-ontology.ai/ns#> .
+
+loan: a owl:Ontology ;
+  rdfs:label "Equipment loans" ;
+  rdfs:comment "Loans of equipment from a community tool library to its members, and the notes caseworkers keep about members who need help." ;
+  owl:versionInfo "1.0.0" ;
+  owl:versionIRI <https://example.org/ns/loans/1.0.0> ;
+  dcterms:license <https://creativecommons.org/licenses/by/4.0/> .
+
+# Taxonomy: the areas of the work.
+loan:Areas a skos:ConceptScheme ; skos:prefLabel "Tool library areas"@en ; skos:hasTopConcept loan:Lending, loan:Support .
+loan:Lending a skos:Concept ; skos:inScheme loan:Areas ; skos:topConceptOf loan:Areas ;
+  skos:prefLabel "Lending"@en ; skos:definition "Lending tools to members and getting them back."@en .
+loan:Support a skos:Concept ; skos:inScheme loan:Areas ; skos:topConceptOf loan:Areas ;
+  skos:prefLabel "Support"@en ; skos:definition "Helping members who find it hard to return or pay."@en .
+
+# Classifications: how sensitive a kind of record is.
+loan:Classifications a skos:ConceptScheme ; skos:prefLabel "Classifications"@en ;
+  skos:hasTopConcept loan:Internal, loan:Restricted .
+loan:Internal a skos:Concept ; skos:inScheme loan:Classifications ; skos:topConceptOf loan:Classifications ;
+  skos:prefLabel "Internal"@en ; skos:definition "Any volunteer at the library may read it."@en .
+loan:Restricted a skos:Concept ; skos:inScheme loan:Classifications ; skos:topConceptOf loan:Classifications ;
+  skos:prefLabel "Restricted"@en ; skos:definition "Only caseworkers may read it."@en .
+
+loan:Member a owl:Class ; rdfs:label "Member" ;
+  rdfs:comment "Someone who has joined the library and may borrow tools." ;
+  dcterms:subject loan:Lending ; so:classification loan:Internal .
+loan:Tool a owl:Class ; rdfs:label "Tool" ;
+  rdfs:comment "One tool the library owns and lends, tracked by its own number." ;
+  dcterms:subject loan:Lending ; so:classification loan:Internal .
+loan:Loan a owl:Class ; rdfs:label "Loan" ;
+  rdfs:comment "One tool lent to one member, from the day it goes out until it comes back." ;
+  dcterms:subject loan:Lending ; so:classification loan:Internal .
+loan:Referral a owl:Class ; rdfs:label "Referral" ;
+  rdfs:comment "A caseworker passing a member on to an outside advice service." ;
+  dcterms:subject loan:Support ; so:classification loan:Internal .
+loan:CaseNote a owl:Class ; rdfs:label "Case note" ;
+  rdfs:comment "A caseworker's note about a member's circumstances, kept to arrange help." ;
+  dcterms:subject loan:Support ; so:classification loan:Restricted .
+
+loan:borrower a owl:ObjectProperty ; rdfs:label "borrower" ; rdfs:comment "The member who has the tool." ;
+  rdfs:domain loan:Loan ; rdfs:range loan:Member .
+loan:tool a owl:ObjectProperty ; rdfs:label "tool" ; rdfs:comment "The tool lent." ;
+  rdfs:domain loan:Loan ; rdfs:range loan:Tool .
+loan:due a owl:DatatypeProperty ; rdfs:label "due" ; rdfs:comment "The day the tool should come back." ;
+  rdfs:domain loan:Loan ; rdfs:range xsd:date .
+loan:circumstances a owl:DatatypeProperty ; rdfs:label "circumstances" ;
+  rdfs:comment "What a member has told a caseworker about why they need help." ;
+  rdfs:domain loan:Member ; rdfs:range xsd:string ; so:classification loan:Restricted .
+loan:referred a owl:ObjectProperty ; rdfs:label "referred" ; rdfs:comment "The member a referral is for." ;
+  rdfs:domain loan:Referral ; rdfs:range loan:Member .
+loan:about a owl:ObjectProperty ; rdfs:label "about" ; rdfs:comment "The member a case note is about." ;
+  rdfs:domain loan:CaseNote ; rdfs:range loan:Member .
+
+# Contexts: the part of the ontology each service of the library works in.
+loan:LendingDesk a so:Context ; rdfs:label "Lending desk" ;
+  rdfs:comment "Lending tools and chasing their return." ;
+  dcterms:subject loan:Lending ;
+  so:includes loan:Member, loan:Tool, loan:Loan .
+loan:Casework a so:Context ; rdfs:label "Casework" ;
+  rdfs:comment "Helping members who find it hard to return or pay." ;
+  dcterms:subject loan:Support ;
+  so:includes loan:Member, loan:Tool, loan:Loan, loan:Referral, loan:CaseNote .
+
+# Who may read what. Anything not permitted is refused.
+loan:DeskVolunteer a odrl:Party ; rdfs:label "Desk volunteer" ; rdfs:comment "A volunteer who lends tools at the desk." .
+loan:Caseworker a odrl:Party ; rdfs:label "Caseworker" ; rdfs:comment "A volunteer trained to help members in difficulty." .
+loan:ReadingPolicy a odrl:Set ; rdfs:label "Who may read loan records" ;
+  odrl:permission [ odrl:assignee loan:DeskVolunteer ; odrl:action odrl:read ; odrl:target loan:Internal ] ;
+  odrl:prohibition [ odrl:assignee loan:DeskVolunteer ; odrl:action odrl:read ; odrl:target loan:Restricted ] ;
+  odrl:permission [ odrl:assignee loan:Caseworker ; odrl:action odrl:read ; odrl:target loan:Internal, loan:Restricted ] .
+
+loan:LoanShape a sh:NodeShape ;
+  sh:targetClass loan:Loan ;
+  sh:property [ sh:path loan:borrower ; sh:minCount 1 ; sh:maxCount 1 ; sh:class loan:Member ;
+                sh:message "A loan names exactly one member who borrowed the tool." ] ;
+  sh:property [ sh:path loan:tool ; sh:minCount 1 ; sh:maxCount 1 ; sh:class loan:Tool ;
+                sh:message "A loan is of exactly one tool." ] ;
+  sh:property [ sh:path loan:due ; sh:maxCount 1 ; sh:datatype xsd:date ;
+                sh:message "A loan has at most one due date, written as a date." ] .
+loan:CaseNoteShape a sh:NodeShape ;
+  sh:targetClass loan:CaseNote ;
+  sh:property [ sh:path loan:about ; sh:minCount 1 ; sh:maxCount 1 ; sh:class loan:Member ;
+                sh:message "A case note is about exactly one member." ] .

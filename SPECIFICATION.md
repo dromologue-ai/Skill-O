@@ -1,6 +1,6 @@
 ---
 title: Skill-O specification
-version: "1.3"
+version: "1.4"
 status: Released
 description: The Skill-O specification: where a skill keeps its ontology, the SKILL.md keys that name it, its SHACL shapes, versions, records and validation.
 ---
@@ -9,7 +9,7 @@ description: The Skill-O specification: where a skill keeps its ontology, the SK
 
 > How an Agent Skills skill carries an ontology, so that skills can share records and an app can check them.
 
-Version 1.3, released 19 December 2026, lets the ontology folder hold as many extensions as a skill needs beside `ontology.ttl`, each an ontology of its own that builds on the skill's (see [Extensions](#extensions)). It only allows what 1.2 refused, so every skill that conforms to 1.2 conforms to 1.3. Version 1.2, released 18 December 2026, says that records are checked with the ontology beside them, lets an ontology ask for RDFS entailment (see [Entailment](#entailment)), and counts only violations when an invalid example names the shapes it breaks. Each change makes a check pass where it wrongly failed, so every skill that conforms to 1.1 conforms to 1.2. Version 1.1, released 17 December 2026, added the recommendations in [Taxonomy](#taxonomy) and changed no requirement of version 1.0, released 13 December 2026, so every skill that conforms to 1.0 conforms to 1.1. Version 1.0 made no change to the rules of version 0.1, the draft of 11 December 2026, so a skill that names `"0.1"` conforms too. Canonical address: https://skill-ontology.ai/specification
+Version 1.4, released 20 December 2026, lets a skill name the part of a shared ontology it works in (see [Contexts](#contexts)), the role it acts as and what that role may read (see [Access](#access)), and the skills it calls (see [Skills that call other skills](#skills-that-call-other-skills)), and asks that examples hold only made-up data (see [`ontology/examples/`](#ontologyexamples)). Its requirements bind only a skill that uses the new keys, and its other additions are recommendations, so every skill that conforms to 1.3 conforms to 1.4. Version 1.3, released 19 December 2026, lets the ontology folder hold as many extensions as a skill needs beside `ontology.ttl`, each an ontology of its own that builds on the skill's (see [Extensions](#extensions)). It only allows what 1.2 refused, so every skill that conforms to 1.2 conforms to 1.3. Version 1.2, released 18 December 2026, says that records are checked with the ontology beside them, lets an ontology ask for RDFS entailment (see [Entailment](#entailment)), and counts only violations when an invalid example names the shapes it breaks. Each change makes a check pass where it wrongly failed, so every skill that conforms to 1.1 conforms to 1.2. Version 1.1, released 17 December 2026, added the recommendations in [Taxonomy](#taxonomy) and changed no requirement of version 1.0, released 13 December 2026, so every skill that conforms to 1.0 conforms to 1.1. Version 1.0 made no change to the rules of version 0.1, the draft of 11 December 2026, so a skill that names `"0.1"` conforms too. Canonical address: https://skill-ontology.ai/specification
 
 Skill-O extends the [Agent Skills specification](https://agentskills.io/specification). Every skill that conforms to Skill-O is also a valid Agent Skills skill, and an app that knows nothing about ontologies loads it unchanged. It carries the same ontology in an [AIP](https://github.com/zach-blumenfeld/aip) procedure, as [AIP procedures](#aip-procedures) describes. The ontology itself is written in W3C standards, RDF, Turtle, OWL 2, SHACL and SKOS, and [STANDARDS.md](STANDARDS.md) sets out how Skill-O relates to each standard it implements and each format it targets.
 
@@ -67,7 +67,10 @@ metadata:
 |---|---|---|
 | `ontology` | Yes, for a skill that uses an ontology | The IRI of the ontology. |
 | `ontology-version` | Yes, with `ontology` | The ontology's version, as a [semantic version](https://semver.org/). |
-| `skill-o` | No | The version of Skill-O the skill follows, `"1.3"`, `"1.2"`, `"1.1"` or `"1.0"`. `"0.1"`, the draft with the rules of 1.0, is also accepted. |
+| `skill-o` | No | The version of Skill-O the skill follows, `"1.4"`, `"1.3"`, `"1.2"`, `"1.1"` or `"1.0"`. `"0.1"`, the draft with the rules of 1.0, is also accepted. |
+| `context` | No | The IRI of the context the skill works in, as [Contexts](#contexts) describes. Needs `ontology`. |
+| `access-role` | No | The IRI of the role the skill acts as, as [Access](#access) describes. Needs `ontology`. |
+| `requires` | No | The names of the skills this one calls, separated by commas, as [Skills that call other skills](#skills-that-call-other-skills) describes. |
 
 #### `ontology`
 
@@ -84,7 +87,7 @@ metadata:
 
 - If present, MUST be a version of Skill-O. An app that meets a version it does not know SHOULD still read the skill as this version describes.
 
-A skill without an `ontology` key is a plain skill. Skill-O asks nothing of it, and it MUST NOT have an `ontology/` folder.
+A skill without an `ontology` key is a plain skill. Skill-O asks nothing of it beyond the rules for `requires`, and it MUST NOT have an `ontology/` folder, a `context` key or an `access-role` key.
 
 ### Body content
 
@@ -157,6 +160,8 @@ Holds records that show the shapes work. Each example is checked as any record i
 - Records in `examples/valid/` MUST conform to the shapes. A result of severity `sh:Warning` or `sh:Info` does not stop a record conforming.
 - Records in `examples/invalid/` MUST NOT conform: each MUST draw at least one result, of any severity. Each SHOULD hold one planted fault, with a comment naming it, so that the example proves a shape catches that fault.
 - An invalid example MAY name the shapes its fault breaks, with the property `so:breaks` from the Skill-O namespace `https://skill-ontology.ai/ns#`, as in `:d1 so:breaks dec:DecisionShape .` A checker then removes those statements, and MUST find that every named shape reports a result, of any severity, and that no other shape reports a result of severity `sh:Violation`. Results at `sh:Warning` and `sh:Info` from other shapes are advice and are not counted, so a fault may also draw the advice an ontology gives without being named.
+- A record that lies outside the skill's context, or that the skill's role may not read, is a fault as a shape's result is. An invalid example whose fault is of that kind MAY name `so:ContextRule` or `so:AccessRule` with `so:breaks`, and is then checked as if each were a shape.
+- Examples MUST be made up. They SHOULD NOT hold data about real people or organisations: not their names, mailboxes, telephone numbers or addresses on the web. Records in examples SHOULD be named in the ontology's own namespace or under a name reserved for examples: `example.org`, `example.com` or `example.net` and their subdomains, a host ending in `.example`, `.test`, `.invalid` or `.localhost` ([RFC 2606](https://www.rfc-editor.org/rfc/rfc2606), [RFC 6761](https://www.rfc-editor.org/rfc/rfc6761)), or a `urn:example:` name ([RFC 6963](https://www.rfc-editor.org/rfc/rfc6963)). A skill is shared, and anything in it travels with it.
 
 ### What the folder may hold
 
@@ -209,6 +214,57 @@ People find their way into an ontology by its areas before its links. A taxonomy
 `dcterms:subject` on a class is an annotation: it gives the class's place in the taxonomy and adds no constraint on records. A grouping that would gather classes of different kinds, such as people, rooms and equipment as "resources", SHOULD be such a concept rather than a superclass, so that each class keeps its own meaning.
 
 An ontology without a taxonomy still conforms. The reference validator reports a missing taxonomy, and a class with no place in it, as advice, which never fails validation, even with `--strict`.
+
+## Contexts
+
+A practice's ontology often serves several parts of an organisation, each of which works with only some of its terms: the lending desk of a library deals with members, tools and loans, and its casework with members and the notes kept about them. A **context** names one such part, and the classes and properties that apply in it, so that a skill working there touches nothing else. Contexts follow the bounded contexts of domain-driven design.
+
+A context is declared in the ontology, so that every skill of the practice agrees on it, with the class `so:Context` and the property `so:includes`:
+
+```turtle
+loan:LendingDesk a so:Context ;
+  rdfs:label "Lending desk" ;
+  rdfs:comment "Lending tools and chasing their return." ;
+  dcterms:subject loan:Lending ;
+  so:includes loan:Member, loan:Tool, loan:Loan .
+```
+
+- Each value of `so:includes` MUST be a class or a property that the folder declares.
+- A context SHOULD include at least one class, and SHOULD carry `rdfs:label` and `rdfs:comment`. It MAY name the concept of the taxonomy it serves with `dcterms:subject`.
+- A context includes every subclass of a class it includes, every subproperty of a property it includes, and every property whose `rdfs:domain` is a class it includes.
+- A skill MAY name the context it works in with the metadata key `context`, whose value MUST be the IRI of a `so:Context` that the folder declares.
+- The records of a skill that names a context, its examples among them, MUST use only the classes and properties of the ontology and its extensions that the context includes. Terms from other vocabularies, such as `rdfs:label`, are not limited.
+
+A context limits what a skill's records hold; it adds no constraint to the ontology, and the skills of a practice may work in different contexts.
+
+## Access
+
+An agent that reads an organisation's records should read only what its role allows. Skill-O lets an ontology say how sensitive each kind of record is, and who may read what, in the W3C's [Open Digital Rights Language](https://www.w3.org/TR/odrl-model/) (ODRL 2.2), so that a skill can carry its access policy with its ontology.
+
+- A class or property MAY name its classification with `so:classification`, whose value SHOULD be a `skos:Concept` that the folder declares, in a concept scheme of classifications such as "internal" and "restricted". A subclass or subproperty takes the classification of the terms it specialises.
+- If the ontology classifies any of its own classes, it SHOULD classify all of them.
+- An access policy is an `odrl:Policy`, `odrl:Set`, `odrl:Offer` or `odrl:Agreement` in the folder. Its `odrl:permission` and `odrl:prohibition` rules name a role with `odrl:assignee`, the action `odrl:read` or `odrl:use`, and what they cover with `odrl:target`. Each target MUST be a class, a property, a `so:Context` or a `skos:Concept` that the folder declares; a concept stands for every term classified with it, and a context for every term it includes. An assignee or target stated on the policy applies to each of its rules that states none.
+- A skill MAY name the role it acts as with the metadata key `access-role`, an IRI. The folder MUST then hold a permission that lets that role read something.
+
+```turtle
+loan:ReadingPolicy a odrl:Set ;
+  odrl:permission [ odrl:assignee loan:DeskVolunteer ; odrl:action odrl:read ; odrl:target loan:Internal ] ;
+  odrl:prohibition [ odrl:assignee loan:DeskVolunteer ; odrl:action odrl:read ; odrl:target loan:Restricted ] .
+```
+
+A role may read a record of a class when a permission for the role covers the class and no prohibition for the role does. Everything else is refused. A property that a rule covers, or that has a classification, is read under the same test; any other property is read with the record it belongs to. The records of a skill that names a role, its examples among them, MUST hold only what that role may read.
+
+- A skill's instructions cannot enforce access, because an agent can misread them or be talked out of them. An app or service that gives records to a skill naming an `access-role` MUST give it only what the policy lets that role read, and SHOULD record each request it answers.
+- The body of such a skill SHOULD tell the agent that a refusal is final, and that it must not seek the refused record another way.
+
+## Skills that call other skills
+
+A skill MAY name the skills it calls with the metadata key `requires`: their names, separated by commas, as in `requires: "record-loans"`.
+
+- Each name MUST be an Agent Skills name: lower-case letters, digits and single hyphens, at most 64 characters. A skill MUST NOT name itself.
+- A skill that carries an ontology and requires a skill that carries the same ontology MUST name the same major version of it, so that each can read the records the other writes.
+- Requirements SHOULD NOT lead in a circle back to the skill that starts them.
+- An app that installs a skill SHOULD offer the skills it requires, and SHOULD say plainly when one is missing.
 
 ## Practices
 
