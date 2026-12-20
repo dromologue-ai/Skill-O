@@ -41,7 +41,7 @@ Skill-O defines no new data format. It implements these standards, and changes n
 | [JSON-LD 1.1](https://www.w3.org/TR/json-ld11/) | A second way to write records |
 | [Semantic Versioning 2.0.0](https://semver.org/) and [IRIs](https://www.rfc-editor.org/rfc/rfc3987) | The version and the name of each ontology |
 
-It targets two packaging formats and asks neither to change: [Agent Skills](https://agentskills.io/specification), which it extends with an optional folder and three metadata keys, and [AIP](https://github.com/zach-blumenfeld/aip), whose `references/` folder carries the ontology as it stands. [STANDARDS.md](STANDARDS.md), also at [skill-ontology.ai/standards](https://skill-ontology.ai/standards/), sets out the relationship to each in full.
+It targets two packaging formats and asks neither to change: [Agent Skills](https://agentskills.io/specification), which it extends with an optional folder and up to six metadata keys, and [AIP](https://github.com/zach-blumenfeld/aip), whose `references/` folder carries the ontology as it stands. [STANDARDS.md](STANDARDS.md), also at [skill-ontology.ai/standards](https://skill-ontology.ai/standards/), sets out the relationship to each in full.
 
 ## A worked example you can run
 

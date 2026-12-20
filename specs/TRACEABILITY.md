@@ -6,11 +6,11 @@ A requirement no test cites is listed, with its reason, in `.specify/untraced.tx
 | Specification | Requirements | Cited by a test | Known gaps |
 |---|---|---|---|
 | [001-pypi-release](001-pypi-release/spec.md) | 8 | 7 | 1 |
-| [002-validator](002-validator/spec.md) | 36 | 36 | 0 |
+| [002-validator](002-validator/spec.md) | 46 | 46 | 0 |
 | [003-site](003-site/spec.md) | 8 | 6 | 2 |
 | [004-spec-kit](004-spec-kit/spec.md) | 4 | 4 | 0 |
 | [005-checker-skill](005-checker-skill/spec.md) | 6 | 6 | 0 |
-| **All** | **62** | **59** | **3** |
+| **All** | **72** | **69** | **3** |
 
 ## 001-pypi-release
 
@@ -65,6 +65,16 @@ A requirement no test cites is listed, with its reason, in `.specify/untraced.tx
 | V-34 | `tests/test_validate.py` |
 | V-35 | `tests/test_validate.py` |
 | V-36 | `tests/test_validate.py` |
+| V-37 | `tests/test_contexts_and_access.py`, `tests/test_validate.py` |
+| V-38 | `tests/test_contexts_and_access.py` |
+| V-39 | `tests/test_contexts_and_access.py` |
+| V-40 | `tests/test_contexts_and_access.py` |
+| V-41 | `tests/test_contexts_and_access.py` |
+| V-42 | `tests/test_contexts_and_access.py` |
+| V-43 | `tests/test_contexts_and_access.py` |
+| V-44 | `tests/test_contexts_and_access.py` |
+| V-45 | `tests/test_contexts_and_access.py` |
+| V-46 | `tests/test_contexts_and_access.py` |
 
 ## 003-site
 

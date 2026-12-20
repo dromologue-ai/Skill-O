@@ -44,6 +44,16 @@ Feature 002. Status: implemented; this specification was written on 13 December 
 - **V-34** The ontology folder may hold any number of extensions beside `ontology.ttl`. Each has an IRI of its own, unlike the skill's ontology and every other in the folder, and exactly one semantic `owl:versionInfo`; one that does not import the skill's ontology draws a warning; its own terms are held to V-17; its shapes apply to examples and records (added in 1.3.0).
 - **V-35** The practice comparison (V-21) leaves extensions out, with any import only they need, so a skill that extends a shared ontology stays in its practice; skills carrying the same extension at the same version carry isomorphic graphs for it (added in 1.3.0).
 - **V-36** `skill-o: "1.3"` is accepted (added in 1.3.0).
+- **V-37** `skill-o: "1.4"` is accepted, and every skill that conforms to 1.3 conforms to 1.4 (added in 1.4.0).
+- **V-38** The metadata keys `context` and `access-role` are strings holding absolute IRIs, and a plain skill that sets either is refused; `requires` is a string of skill names separated by commas, each a valid Agent Skills name of at most 64 characters, and a skill that requires itself is refused (added in 1.4.0).
+- **V-39** A `so:Context` includes, through `so:includes`, only classes and properties the ontology or its extensions declare, and `metadata.context` names a context declared there; a context that includes no class draws a warning (added in 1.4.0).
+- **V-40** A valid example of a skill that names a context holds only records whose classes and properties the context includes, directly or through a broader class or property; an invalid example that names `so:ContextRule` in `so:breaks` must hold such a record (added in 1.4.0).
+- **V-41** `so:classification` names a SKOS concept; once any class the skill owns carries a classification, through itself or a broader class, every class it owns should, or the validator warns (added in 1.4.0).
+- **V-42** An ODRL policy in the ontology folder names as targets only declared terms, classifications or contexts, and `metadata.access-role` names a role that some permission in the folder grants; otherwise the skill is refused (added in 1.4.0).
+- **V-43** A valid example holds only what the skill's role may read: a class not permitted is refused, a prohibition overrides a permission, and a property is read with its record unless it is named or classified itself; an invalid example that names `so:AccessRule` must hold something the role may not read (added in 1.4.0).
+- **V-44** `skill-o check` reports records outside the skill's context or its role's reach as violations and exits 1 (added in 1.4.0).
+- **V-45** Among the skills validated together, a required skill that is absent draws advice, one that names the same ontology at another major version is refused, and a circle of requirements draws a warning (added in 1.4.0).
+- **V-46** An example that names an IRI host, a mailbox or a telephone number that looks real, rather than a reserved name under RFC 2606, RFC 6761 or RFC 6963, draws a warning, so it fails only with `--strict` (added in 1.4.0).
 
 ## Acceptance evidence
 
@@ -87,3 +97,13 @@ Each test copies an example from `examples/`, plants one fault and reads the fin
 | V-34 | `tests/test_validate.py` (test_an_ontology_folder_may_hold_several_extensions, test_an_extension_needs_an_iri_and_a_version_of_its_own, test_an_extension_should_import_what_it_extends_and_label_its_terms, test_records_are_checked_against_the_extensions_shapes, test_an_ontology_from_elsewhere_at_the_top_level_is_caught) |
 | V-35 | `tests/test_validate.py` (test_an_extension_keeps_the_skill_in_its_practice, test_a_drifted_extension_is_refused) |
 | V-36 | `tests/test_validate.py` (test_released_and_draft_spec_versions_are_accepted) |
+| V-37 | `tests/test_contexts_and_access.py` (test_the_practice_conforms_and_1_4_is_accepted), `tests/test_validate.py` (test_released_and_draft_spec_versions_are_accepted, test_examples_conform_and_the_practice_is_found) |
+| V-38 | `tests/test_contexts_and_access.py` (test_new_keys_must_be_iris_and_need_an_ontology, test_requires_lists_skill_names) |
+| V-39 | `tests/test_contexts_and_access.py` (test_a_context_names_declared_terms_and_the_skill_a_declared_context, test_a_context_with_no_class_is_a_warning) |
+| V-40 | `tests/test_contexts_and_access.py` (test_a_valid_example_must_stay_in_its_context, test_an_invalid_example_must_break_the_context_it_names) |
+| V-41 | `tests/test_contexts_and_access.py` (test_a_classification_is_a_concept_and_covers_every_class) |
+| V-42 | `tests/test_contexts_and_access.py` (test_a_policy_names_declared_targets_and_grants_the_role_something) |
+| V-43 | `tests/test_contexts_and_access.py` (test_a_valid_example_must_be_readable_by_the_role, test_an_invalid_example_must_break_the_access_it_names) |
+| V-44 | `tests/test_contexts_and_access.py` (test_check_refuses_records_outside_the_context_or_the_role) |
+| V-45 | `tests/test_contexts_and_access.py` (test_required_skills_share_the_ontology_and_are_reported) |
+| V-46 | `tests/test_contexts_and_access.py` (test_examples_hold_only_made_up_data) |
