@@ -6,6 +6,8 @@ This note says who decides what Skill-O requires, how a change is made, and what
 
 Skill-O was started by [Dromologue](https://dromologue.ai), which maintains the specification, the reference validator and the site. The maintainers decide what is merged. There is one today, [dromologue](https://github.com/dromologue) on GitHub.
 
+Dromologue intends Skill-O to be governed together with the [World Wide Web Consortium](https://www.w3.org/) (W3C), through one of its Community Groups, where anyone may join and no single company decides. No W3C group has agreed to this yet, and W3C does not endorse Skill-O. Until a group takes it up, the rules in this note apply.
+
 Anyone may take part by opening an issue, a discussion or a pull request, and needs no membership or agreement beyond the licences named in CONTRIBUTING.md. A person who has contributed well over several months, or who maintains an independent implementation, may be invited to become a maintainer. The invitation is made to the person, not to their employer. A new maintainer is recorded in this file by pull request.
 
 ## How the specification changes
@@ -27,7 +29,7 @@ Two limits hold for every change. Skill-O stays a strict extension of the [Agent
 
 Versions follow [Semantic Versioning](https://semver.org/). A skill that conforms to one 1.x version conforms to every later 1.x version. Only a major version may break that, and [CHANGELOG.md](CHANGELOG.md) says what changed in each.
 
-Version 1.4 is held stable until 30 June 2027, so that others can build on it. Until then only corrections are merged, with one exception: a change needed to stay in step with Agent Skills. Proposals for new rules are welcome during that time and will be considered for the version that follows.
+Version 1.4 is frozen from 26 December 2026 until 30 June 2027, so that others can build on it. During that time only corrections are merged, with one exception: a change needed to stay in step with Agent Skills. Proposals for new rules are welcome meanwhile and will be considered for the version that follows.
 
 ## Independent implementations
 
@@ -35,4 +37,4 @@ The specification is the standard, and the reference validator is one implementa
 
 ## Changing this note
 
-A change to this note is a pull request, held open for at least fourteen days. A move of Skill-O to a standards body or a foundation would be proposed in the same way.
+A change to this note is a pull request, held open for at least fourteen days. The arrangement agreed with a W3C group will be proposed in the same way.
