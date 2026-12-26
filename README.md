@@ -83,7 +83,7 @@ and the second, `the records conform.` The [worked example](https://skill-ontolo
 
 ## Contribute
 
-Suggest an addition or report a problem by [opening an issue](https://github.com/dromologue-ai/Skill-O/issues/new/choose); propose a change with a pull request. [CONTRIBUTING.md](CONTRIBUTING.md) explains how.
+Suggest an addition or report a problem by [opening an issue](https://github.com/dromologue-ai/Skill-O/issues/new/choose); propose a change with a pull request. [CONTRIBUTING.md](CONTRIBUTING.md) explains how. [GOVERNANCE.md](GOVERNANCE.md) says who decides and what implementers can rely on.
 
 ## Licence
 

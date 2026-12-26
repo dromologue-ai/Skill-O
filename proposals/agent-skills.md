@@ -1,6 +1,6 @@
 # Proposal to the Agent Skills community
 
-A draft for posting as a discussion at https://github.com/agentskills/agentskills (or the Agent Skills Discord). It asks for nothing to change in the Agent Skills specification.
+Posted on 12 December 2026 as [discussion 711](https://github.com/agentskills/agentskills/discussions/711), when Skill-O was the 0.1 draft. The text below is as posted. It asks for nothing to change in the Agent Skills specification.
 
 ---
 
