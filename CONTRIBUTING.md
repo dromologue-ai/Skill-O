@@ -35,7 +35,7 @@ Small fixes to wording, links and examples are welcome as pull requests without 
 
 ## How decisions are made
 
-A maintainer reviews each pull request. From 1 January 2027, a change that adds a requirement is held open for at least fourteen days for comment before it is merged; changes merged before then were not held. Skill-O stays a strict extension of the [Agent Skills specification](https://agentskills.io/specification): a proposal that would make a Skill-O skill invalid under Agent Skills is declined.
+A maintainer reviews each pull request. From 1 January 2027, a change that adds a requirement is held open for at least fourteen days for comment before it is merged; changes merged before then were not held. Skill-O stays a strict extension of the [Agent Skills specification](https://agentskills.io/specification): a proposal that would make a Skill-O skill invalid under Agent Skills is declined. [GOVERNANCE.md](https://github.com/dromologue-ai/Skill-O/blob/main/GOVERNANCE.md) says who the maintainers are, how a change of rule is decided and how long a version is held stable.
 
 The reference validator is published to PyPI as [`skill-o`](https://pypi.org/project/skill-o/) by the Release workflow, through PyPI Trusted Publishing, so no token is kept anywhere. To release it, raise `version` in `pyproject.toml` and `__version__` in `src/skill_o/__init__.py` together, add a changelog entry and push to `main`; once Check passes, Release publishes any version PyPI does not have yet. See [`specs/001-pypi-release`](specs/001-pypi-release/spec.md).
 

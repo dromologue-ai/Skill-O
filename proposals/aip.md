@@ -1,6 +1,6 @@
 # Proposal to AIP
 
-A draft for posting as an issue at https://github.com/zach-blumenfeld/aip/issues. AIP can carry a Skill-O ontology today without any change; this asks for two small additions that would let a runtime and the skill exporter recognise one.
+Posted as [issue 39](https://github.com/zach-blumenfeld/aip/issues/39). AIP can carry a Skill-O ontology today without any change; this asks for two small additions that would let a runtime and the skill exporter recognise one.
 
 ---
 
