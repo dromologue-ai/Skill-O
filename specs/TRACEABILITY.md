@@ -5,12 +5,12 @@ A requirement no test cites is listed, with its reason, in `.specify/untraced.tx
 
 | Specification | Requirements | Cited by a test | Known gaps |
 |---|---|---|---|
-| [001-pypi-release](001-pypi-release/spec.md) | 8 | 7 | 1 |
+| [001-pypi-release](001-pypi-release/spec.md) | 9 | 8 | 1 |
 | [002-validator](002-validator/spec.md) | 46 | 46 | 0 |
 | [003-site](003-site/spec.md) | 8 | 6 | 2 |
 | [004-spec-kit](004-spec-kit/spec.md) | 4 | 4 | 0 |
 | [005-checker-skill](005-checker-skill/spec.md) | 6 | 6 | 0 |
-| **All** | **72** | **69** | **3** |
+| **All** | **73** | **70** | **3** |
 
 ## 001-pypi-release
 
@@ -24,6 +24,7 @@ A requirement no test cites is listed, with its reason, in `.specify/untraced.tx
 | R-06 | `tests/test_release.py` |
 | R-07 | `tests/test_release.py` |
 | R-08 | `tests/test_release.py` |
+| R-09 | `tests/test_release.py` |
 
 ## 002-validator
 

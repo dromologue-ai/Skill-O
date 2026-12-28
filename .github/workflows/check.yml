@@ -12,7 +12,7 @@ jobs:
       matrix:
         python: ["3.11", "3.13"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       # Spec 004: each pushed commit that changes code changes its specification and a test, and every requirement is traced.
@@ -21,10 +21,10 @@ jobs:
         run: python3 tools/spec_trace.py gate "${{ github.event.before }}" "${{ github.sha }}"
       - name: Every requirement is cited by a test or listed with its reason, and the matrix is current
         run: python3 tools/spec_trace.py trace
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install -e ".[test]" skills-ref==0.1.1 markdown==3.7
+      - run: pip install -e ".[test]" skills-ref==0.1.1 markdown==3.11.5
       - run: pytest -q
       - run: skill-o validate --strict examples
       # Spec 005 CS-01: the check-skill-o skill is a plain skill under Skill-O.

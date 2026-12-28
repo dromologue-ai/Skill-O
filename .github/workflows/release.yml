@@ -23,12 +23,12 @@ jobs:
       publish: ${{ steps.decide.outputs.publish }}
       version: ${{ steps.decide.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          version: "0.9.5"
+          version: "0.14.0"
       - name: Decide whether this version is new to PyPI
         id: decide
         run: |
@@ -44,7 +44,7 @@ jobs:
           uv pip install dist/*.whl
           test "$(python -c 'import skill_o;print(skill_o.__version__)')" = "${{ steps.decide.outputs.version }}"
           skill-o validate --strict examples
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -58,13 +58,13 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          version: "0.9.5"
+          version: "0.14.0"
       - run: uv publish --trusted-publishing always dist/*
   github-release:
     # Spec 001 R-07: every released version has a GitHub release, made here and never by hand, once PyPI has the package.
@@ -76,7 +76,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
@@ -91,7 +91,7 @@ jobs:
     if: always() && needs.github-release.result == 'success'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Every place that names the release agrees

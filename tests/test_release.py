@@ -113,3 +113,24 @@ def test_the_release_check_catches_each_disagreement():
     assert "releases.py agree --wait" in flow["jobs"]["agree"]["steps"][-1]["run"]
     daily = yaml.safe_load((ROOT / ".github" / "workflows" / "releases-agree.yml").read_text())
     assert "schedule" in (daily.get("on") or daily.get(True)) and "releases.py agree" in daily["jobs"]["agree"]["steps"][-1]["run"]
+
+
+def tool_versions(texts: list[str]) -> dict[str, set[str]]:
+    """The versions the workflows name for each action, for uv and for each pinned Python package."""
+    named: dict[str, set[str]] = {}
+    for text in texts:
+        for tool, version in re.findall(r"uses: ([\w./-]+)@(\S+)", text) + re.findall(r"([\w-]+)==([\w.]+)", text):
+            named.setdefault(tool, set()).add(version)
+        for version in re.findall(r"setup-uv@\S+\s+with:\s+version: \"([\d.]+)\"", text):
+            named.setdefault("uv", set()).add(version)
+    return named
+
+
+def test_every_workflow_names_one_version_of_each_tool():
+    """spec 001 R-09"""
+    texts = [p.read_text() for p in sorted(WORKFLOW.parent.glob("*.yml"))]
+    named = tool_versions(texts)
+    assert {"actions/checkout", "uv", "markdown"} <= set(named)
+    assert {tool: versions for tool, versions in named.items() if len(versions) > 1} == {}
+    left_behind = tool_versions([*texts, "- uses: actions/checkout@v1\n- run: pip install markdown==3.0\n"])
+    assert {t for t, v in left_behind.items() if len(v) > 1} == {"actions/checkout", "markdown"}
