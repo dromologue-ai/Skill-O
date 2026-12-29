@@ -104,7 +104,7 @@ Raise the changed skill to 1.1.0, in `metadata.ontology-version` and in `owl:ver
 
 ## See it in a viewer
 
-Any viewer for RDF can show the ontology and the records. [ProntoView](https://prontoview.dromologue.ai/), for example, is an open-source viewer and editor for ontologies, taxonomies and the data mapped onto them, published under the Apache License 2.0. Install it from [its releases page](https://github.com/dromologue-ai/prontoview/releases), then open the first draft against the ontology and run its check, which lists the same two faults that `skill-o check` reported in step 3:
+Any viewer for RDF can show the ontology and the records. [ProntoView](https://prontoview.ai/), for example, is an open-source viewer and editor for ontologies, taxonomies and the data mapped onto them, published under the Apache License 2.0. Install it from [its releases page](https://github.com/dromologue-ai/prontoview/releases), then open the first draft against the ontology and run its check, which lists the same two faults that `skill-o check` reported in step 3:
 
 ```bash
 prontoview serve examples/practice/record-meeting-actions/ontology/ontology.ttl \
