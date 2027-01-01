@@ -31,6 +31,8 @@ agentskills validate examples/one-skill/log-decisions
 
 Open a pull request against `main` and fill in the template. The same checks run on every pull request.
 
+When a check fails on GitHub, read the failed job's log and find the cause before pushing again. Fix it, then pass the same checks on your own machine with the commands the workflow runs. Where a check cannot run there, say so in the pull request and push once with the cause stated. Start a run again unchanged only when its log shows a fault outside the repository, and only once.
+
 Small fixes to wording, links and examples are welcome as pull requests without an issue first. A change to what a conforming skill must or must not do should start as an issue, so it can be discussed before anyone writes the text.
 
 ## How decisions are made
